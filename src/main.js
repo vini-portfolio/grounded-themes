@@ -71,12 +71,13 @@ if (import.meta.env.VITE_FAULT_HOOKS === '1') {
   window.__gtInjectFault = (kind) => embedder.injectFault(kind);
   window.__gtState = state;
   // Runs the pipeline with another embedding model or design, for comparisons.
-  window.__gtExperiment = async (texts, { model, pipelineOptions, backend, seed } = {}) => {
+  window.__gtExperiment = async (texts, { model, labelModel, pipelineOptions, backend, seed } = {}) => {
     const t0 = performance.now();
     const events = [];
     const r = await embedder.run(texts, {
       backend: backend ?? (state.backend ??= await detectBackend()),
       modelOverride: model,
+      labelModelOverride: labelModel,
       pipelineOptions,
       seed: seed ?? 42,
       onEvent: (e) => events.push(e),
@@ -92,6 +93,8 @@ if (import.meta.env.VITE_FAULT_HOOKS === '1') {
       clusterScores: events.find((e) => e.stage === 'cluster').payload.scores,
       merges: events.find((e) => e.stage === 'cluster').payload.merges.length,
       labelSources: events.find((e) => e.stage === 'label').payload.themes.map((t) => t.source),
+      labelEvent: events.find((e) => e.stage === 'label').payload,
+      labelModelId: r.labelModelId,
       loadMs: r.loadMs,
       stageMs: Object.fromEntries(events.map((e) => [e.stage, e.durationMs])),
     };
@@ -289,7 +292,9 @@ async function run(trigger) {
     state.backend ??= await detectBackend();
     const result = await embedder.run(notes.map((n) => n.text), {
       // Test builds only: benchmarks can try pipeline options through the real interface.
-      ...(import.meta.env.VITE_FAULT_HOOKS === '1' ? { pipelineOptions: window.__gtPipelineOptions } : {}),
+      ...(import.meta.env.VITE_FAULT_HOOKS === '1'
+        ? { pipelineOptions: window.__gtPipelineOptions, labelModelOverride: window.__gtLabelModel }
+        : {}),
       backend: state.backend,
       cache: state.cache,
       onStage: (stage) => {

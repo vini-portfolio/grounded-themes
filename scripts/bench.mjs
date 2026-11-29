@@ -19,7 +19,7 @@ import os from 'node:os';
 import { chromium } from '@playwright/test';
 import { BUDGETS, THROTTLE_MBPS } from './lib/budgets.mjs';
 import { adjustedRandIndex, normalizedMutualInfo, stats } from './lib/metrics.mjs';
-import { EMBEDDING_MODEL } from '../src/worker/runtime-config.js';
+import { EMBEDDING_MODEL, LABEL_MODEL, LABEL_MODEL_CANDIDATES } from '../src/worker/runtime-config.js';
 import * as C from '../src/pipeline/constants.js';
 
 const args = process.argv.slice(2);
@@ -34,6 +34,9 @@ const NAME = opt('name', new Date().toISOString().slice(0, 10));
 const PIPELINE_OPTIONS = Object.fromEntries(
   args.flatMap((a, i) => (a === '--option' ? [args[i + 1].split('=')] : [])).map(([k, v]) => [k, Number(v)]),
 );
+// Label model for the run: a key of LABEL_MODEL_CANDIDATES, 'none' for
+// keyphrase names, or unset for the app's LABEL_MODEL.
+const LABEL_MODEL_KEY = opt('label-model', null);
 const PORT = 4175;
 const BASE = `http://localhost:${PORT}`;
 const load = (n) => JSON.parse(readFileSync(`data/${n}.json`, 'utf8')).notes;
@@ -171,8 +174,8 @@ async function runPipelineOnce(page, texts, seed, pid) {
   await page.evaluate(() => (window.__longTasks = []));
   const stop = sampleMemory(pid);
   const r = await page.evaluate(
-    ([t, s, o]) => window.__gtExperiment(t, { seed: s, backend: 'wasm', pipelineOptions: o }),
-    [texts, seed, PIPELINE_OPTIONS],
+    ([t, s, o, l]) => window.__gtExperiment(t, { seed: s, backend: 'wasm', pipelineOptions: o, labelModel: l ?? undefined }),
+    [texts, seed, PIPELINE_OPTIONS, LABEL_MODEL_KEY],
   );
   const peakMemoryBytes = stop();
   const longTasks = await page.evaluate(() => window.__longTasks);
@@ -181,11 +184,15 @@ async function runPipelineOnce(page, texts, seed, pid) {
 
 /** Runs through the real UI: paste, click, wait for themes to render. */
 async function runUiOnce(page, texts, pid) {
-  await page.evaluate((o) => {
-    window.__longTasks = [];
-    window.__longTaskContext = [];
-    window.__gtPipelineOptions = o;
-  }, PIPELINE_OPTIONS);
+  await page.evaluate(
+    ([o, l]) => {
+      window.__longTasks = [];
+      window.__longTaskContext = [];
+      window.__gtPipelineOptions = o;
+      window.__gtLabelModel = l ?? undefined;
+    },
+    [PIPELINE_OPTIONS, LABEL_MODEL_KEY],
+  );
   const stop = sampleMemory(pid);
   const t0 = Date.now();
   await page.getByLabel('Paste notes').fill(texts.join('\n'));
@@ -217,6 +224,29 @@ async function runUiOnce(page, texts, pid) {
   };
 }
 
+/**
+ * Label outcomes of one run. Pass rates count themes whose generated label
+ * passed every gate (first attempt, or by the last allowed attempt), before
+ * uniqueness replacements, which are counted separately.
+ */
+function labelCounts(event, sources) {
+  const themes = event?.themes ?? [];
+  const generated = themes.filter((t) => t.attempts.length > 0);
+  const first = generated.filter((t) => t.attempts[0].pass).length;
+  const any = generated.filter((t) => t.attempts.some((a) => a.pass)).length;
+  return {
+    themes: themes.length,
+    firstAttempt: first,
+    afterRetry: any - first,
+    fallback: generated.length - any,
+    replaced: event?.replacements?.length ?? 0,
+    keyphraseOnly: sources.filter((x) => x === 'keyphrase').length,
+    passRateFirst: generated.length ? first / generated.length : null,
+    passRateAfterRetry: generated.length ? any / generated.length : null,
+    generations: generated.reduce((n, t) => n + t.attempts.length, 0),
+  };
+}
+
 function summarizeRun(r, notes) {
   const truth = notes.map((n) => n.theme);
   const best = (alg) => {
@@ -238,12 +268,19 @@ function summarizeRun(r, notes) {
     silhouette: { kmeans: km?.silhouette ?? null, agglomerative: ag?.silhouette ?? null },
     bestK: { kmeans: km?.k ?? null, agglomerative: ag?.k ?? null },
     kAgreement: km && ag ? km.k === ag.k : null,
-    labels: {
-      firstAttempt: sources.filter((s) => s === 'generated').length,
-      afterRetry: 0, // TODO(labels): count labels accepted after a retry once generation exists
-      fallback: sources.filter((s) => s === 'fallback').length,
-      keyphraseOnly: sources.filter((s) => s === 'keyphrase').length,
-    },
+    labels: labelCounts(r.labelEvent, sources),
+    labelDetail: (r.labelEvent?.themes ?? []).map((t) => ({
+      label: t.label,
+      source: t.source,
+      attempts: t.attempts.map((a) => ({
+        label: a.label,
+        pass: a.pass,
+        relevance: a.gates.relevance?.score ?? null,
+        failed: Object.entries(a.gates)
+          .filter(([, g]) => !g.pass)
+          .map(([k, g]) => `${k}${g.reason ? `: ${g.reason}` : ''}`),
+      })),
+    })),
     ari: adjustedRandIndex(r.assignments, truth),
     nmi: normalizedMutualInfo(r.assignments, truth),
     peakMemoryBytes: r.peakMemoryBytes,
@@ -275,6 +312,10 @@ function aggregate(runs) {
     labelFirstAttempt: pick((r) => r.labels.firstAttempt),
     labelAfterRetry: pick((r) => r.labels.afterRetry),
     labelFallback: pick((r) => r.labels.fallback),
+    labelReplaced: pick((r) => r.labels.replaced),
+    labelPassRateFirst: pick((r) => r.labels.passRateFirst),
+    labelPassRateAfterRetry: pick((r) => r.labels.passRateAfterRetry),
+    labelGenerations: pick((r) => r.labels.generations),
   };
 }
 
@@ -319,11 +360,18 @@ async function main() {
       memoryBytes: os.totalmem(),
     },
     model: { id: EMBEDDING_MODEL.id, revision: EMBEDDING_MODEL.revision, dtype: EMBEDDING_MODEL.dtype },
+    labelModel: (() => {
+      const spec = LABEL_MODEL_KEY === 'none' ? null : LABEL_MODEL_KEY ? LABEL_MODEL_CANDIDATES[LABEL_MODEL_KEY] : LABEL_MODEL;
+      return spec ? { key: LABEL_MODEL_KEY, id: spec.id, revision: spec.revision, dtype: spec.dtype, license: spec.license, upstream: spec.upstream } : null;
+    })(),
     pipelineOptions: PIPELINE_OPTIONS,
     constants: {
       REDUCED_DIMENSIONS: C.REDUCED_DIMENSIONS,
       K_MAX: C.K_MAX,
       MIN_NOTES_PER_THEME: C.MIN_NOTES_PER_THEME,
+      MAX_LABEL_ATTEMPTS: C.MAX_LABEL_ATTEMPTS,
+      RELEVANCE_THRESHOLD: C.RELEVANCE_THRESHOLD,
+      UNIQUENESS_THRESHOLD: C.UNIQUENESS_THRESHOLD,
       MIN_CLUSTER_SIZE: C.MIN_CLUSTER_SIZE,
       AGGLOMERATIVE_MAX_N: C.AGGLOMERATIVE_MAX_N,
       KMEANS_RUNS: C.KMEANS_RUNS,
@@ -504,6 +552,7 @@ function markdown(r) {
   L.push(`| Commit | ${r.commit}${r.ciRun ? ` (CI run ${r.ciRun})` : ''} |`);
   L.push(`| Machine | ${r.machine.cpu}, ${r.machine.cores} cores, ${(r.machine.memoryBytes / 1024 ** 3).toFixed(0)} GB, ${r.machine.platform}/${r.machine.arch} |`);
   L.push(`| Browser | ${r.browser} |`, `| Model | ${r.model.id} @ ${r.model.revision.slice(0, 7)} (${r.model.dtype}) |`);
+  L.push(`| Label model | ${r.labelModel ? `${r.labelModel.id} @ ${r.labelModel.revision.slice(0, 7)} (${r.labelModel.dtype}), license ${r.labelModel.license} (${r.labelModel.upstream})` : 'none: keyphrase names'} |`);
   L.push(`| Constants | ${Object.entries(r.constants).map(([k, v]) => `${k}=${v}`).join(', ')} |`);
   if (Object.keys(r.pipelineOptions).length) {
     L.push(`| Options tried | ${Object.entries(r.pipelineOptions).map(([k, v]) => `${k}=${v}`).join(', ')} (instead of the constants) |`);
@@ -559,7 +608,26 @@ function markdown(r) {
     L.push(`- Main-thread block over ${BUDGETS.longTaskMs} ms (${b[0]}, interface run): ${b[1].ms} ms, ending while the status read "${b[1].status}"${b[1].themes ? `, ${b[1].themes} themes shown` : ''}.`);
   L.push('', `Long-task observer self-test: ${r.longTaskSelfTest?.detected ? `a deliberate 300 ms task was detected (${r.longTaskSelfTest.entries.join(', ')} ms)` : 'failed; long-task figures are not reliable'}.`);
   if (Object.keys(r.pipelineOptions).length) L.push('', 'The options tried apply to every run, including the runs through the interface.');
-  L.push('', 'Generated labels are not implemented yet: every theme name is keyphrase-based, so label counts are 0.');
+  if (r.labelModel) {
+    L.push('', '## Labels', '', 'Pass rate: share of themes whose generated label passed every gate, pooled over all warm runs, before uniqueness replacements.', '');
+    L.push(`| Metric | ${ds.map(([n]) => n).join(' | ')} |`, `|---|${ds.map(() => '---|').join('')}`);
+    const pooled = (d, f) => {
+      const ls = d.runs.map((x) => x.labels);
+      const gen = ls.reduce((n, l) => n + l.firstAttempt + l.afterRetry + l.fallback, 0);
+      return gen ? (ls.reduce((n, l) => n + f(l), 0) / gen).toFixed(3) : 'n/a';
+    };
+    const lrow = (label, f) => L.push(`| ${label} | ${ds.map(([, d]) => f(d)).join(' | ')} |`);
+    lrow('Themes labelled (all runs)', (d) => String(d.runs.reduce((n, x) => n + x.labels.themes, 0)));
+    lrow('Pass rate, first attempt', (d) => pooled(d, (l) => l.firstAttempt));
+    lrow(`Pass rate, within ${r.constants.MAX_LABEL_ATTEMPTS} attempts`, (d) => pooled(d, (l) => l.firstAttempt + l.afterRetry));
+    lrow('Uniqueness replacements (all runs)', (d) => String(d.runs.reduce((n, x) => n + x.labels.replaced, 0)));
+    lrow('Label stage, mean (ms)', (d) => ms(d.summary.stageMs.label?.mean));
+    const seed = ds.map(([n, d]) => [n, d.runs[0]]);
+    L.push('', `Labels from the first warm run (seed ${r.method.seeds[0]}):`, '');
+    for (const [n, run] of seed) L.push(`- ${n}: ${run.labelDetail.map((t) => `${t.label}${t.source === 'fallback' ? ' (fallback)' : ''}`).join('; ')}`);
+  } else {
+    L.push('', 'No label model: every theme name is keyphrase-based.');
+  }
   L.push('', '## Method', '');
   for (const [k, v] of Object.entries(r.method)) if (typeof v === 'string') L.push(`- ${k}: ${v}`);
   return `${L.join('\n')}\n`;

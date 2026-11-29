@@ -1,0 +1,42 @@
+name: Label models
+# Compares the label-model candidates (docs/adr/002-label-model.md) with the
+# benchmark, one after another on the same runner. Runs on pushes to
+# labels/** branches.
+on:
+  push:
+    branches: ['labels/**']
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Build the test build once
+        run: npm run build:e2e
+      - name: Candidates
+        run: |
+          set +e
+          status=0
+          for m in none flan-t5-base smollm2-135m qwen2.5-0.5b; do
+            npm run bench -- --no-build --runs 5 --cold-runs 2 --label-model "$m" --name "ci-labels-$m" || status=1
+          done
+          exit $status
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: label-models
+          path: docs/benchmarks/ci-labels-*
+          retention-days: 30
+      - name: Print summaries
+        if: always()
+        run: for f in docs/benchmarks/ci-labels-*.md docs/benchmarks/ci-labels-*.json docs/benchmarks/ci-labels-*.partial.json; do [ -f "$f" ] && { echo "=== $f"; cat "$f"; }; done
