@@ -34,3 +34,12 @@ export const KEYPHRASE_WEIGHTS = Object.freeze({ similarity: 0.5, coverage: 0.3,
 export const BIGRAM_BOOST = 0.05;
 /** Default random seed for a run. */
 export const DEFAULT_SEED = 42;
+/**
+ * Label generations per theme before the keyphrase fallback: the first
+ * attempt plus retries, each retry with the next prompt template.
+ */
+export const MAX_LABEL_ATTEMPTS = 2;
+/** Relevance gate: least cosine similarity between a label and its theme's centroid. */
+export const RELEVANCE_THRESHOLD = 0.35;
+/** Two labels at or above this similarity count as duplicates. */
+export const UNIQUENESS_THRESHOLD = 0.85;
