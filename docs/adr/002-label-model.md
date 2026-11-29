@@ -82,4 +82,4 @@ On 2026-11-28 the owner chose the first. The total model download budget rose fr
 
 With that budget the selection rule picks **flan-t5-base**. It meets every budget, and it has the highest pass rate within two attempts on all three datasets. Generated names ship in v1, behind the gates and the keyphrase fallback.
 
-The slice's exit gate is a full benchmark rerun with flan-t5-base in the app. Its results are linked from [ARCHITECTURE.md](../ARCHITECTURE.md#theme-labels).
+The slice's exit gate was a full benchmark rerun with flan-t5-base in the app. It passed every budget, at a 0.68 pass rate within two attempts on the demo sample. Details are in [2026-11-29-labels-exit-committed](../benchmarks/2026-11-29-labels-exit-committed.md) and [ARCHITECTURE.md](../ARCHITECTURE.md#theme-labels).

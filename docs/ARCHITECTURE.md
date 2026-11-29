@@ -56,7 +56,17 @@ Why these settings:
 - Raising it to 0.7, adding few-shot examples (prompt version 2) and making the degeneracy gate stricter took flan-t5-base from 0.58 to 0.67 within two attempts on the demo sample. The earlier figure counted labels that the stricter gates now reject.
 - The evidence is in [2026-11-29-labels-prompt1-flan-t5-base](benchmarks/2026-11-29-labels-prompt1-flan-t5-base.md) (prompt 1, threshold 0.35) and [2026-11-29-labels-flan-t5-base](benchmarks/2026-11-29-labels-flan-t5-base.md) (prompt 2, threshold 0.7). The other candidates are in ADR 002.
 
-`MAX_LABEL_ATTEMPTS` and `UNIQUENESS_THRESHOLD` are still the planned values. They will be checked when the label model is chosen.
+With flan-t5-base in the app, the exit-gate benchmark ([2026-11-29-labels-exit-committed](benchmarks/2026-11-29-labels-exit-committed.md), repeated in [-repeat](benchmarks/2026-11-29-labels-exit-committed-repeat.md)) measured, over 10 warm runs:
+
+| Dataset | Themes labelled | Pass rate, first attempt | Pass rate within 2 attempts | Uniqueness replacements |
+|---|---|---|---|---|
+| sample | 47 | 0.617 | 0.681 | 0 |
+| test | 20 | 0.500 | 0.500 | 0 |
+| stress | 113 | 0.664 | 0.699 | 1 |
+
+All budgets pass in that run: warm demo run 13.0 s, cold 53.2 s, download 320.5 MB, peak memory 1.62 GB, 500 notes through the interface 31.9 s, and no main-thread block over 200 ms. These are CI figures; the reference laptop rerun comes before v1.
+
+The second attempt adds 6 points on the demo sample (0.617 to 0.681) for about one extra generation per failing theme. That is why `MAX_LABEL_ATTEMPTS` stays at 2. Uniqueness replaced one label in 180 themes, so 0.85 stays too. Neither has been tuned further.
 
 ## Stages
 
