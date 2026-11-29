@@ -35,6 +35,29 @@ With one theme allowed per 4 notes, the k range on the 50-note demo sample runs 
 
 The demo-sample checks pass: every run has 4–8 themes, and the mean ARI over all ten runs is 0.632. The pass is marginal: three of the eight windows of three consecutive runs average below 0.6 (worst 0.561). Trade-off: the 16-note test set can now get at most 2 themes (ARI 0.821 in the model comparison → 0.263 here); it is used for fast tests, not quality. Silhouette is low throughout (best per run 0.11–0.20), so the choice of k stays sensitive to the range.
 
+## Theme labels
+
+A label model, when one is configured, proposes each theme's name. The model choice is in [ADR 002](adr/002-label-model.md), and the app has no label model until that decision is made. Each proposal is normalized: first line only, no "Name:" prefix, no quotes, no final punctuation, sentence case. It is shown only if it passes all three gates (`src/pipeline/labels.js`):
+
+| Gate | Rule | Setting |
+|---|---|---|
+| Degeneracy | Not empty. Between `MIN_LABEL_WORDS` and `MAX_LABEL_WORDS` words. No word more than twice. No words about the task ("note", "group", "name", …) and no chatter ("Sure! Here are…"). Not a copy of a prompt line or of a few-shot example's name. | 2 to 8 words |
+| Relevance | Cosine similarity between the label's embedding and the theme centroid is at least `RELEVANCE_THRESHOLD` | 0.7 |
+| Vocabulary grounding | At least one content word of the label appears in the theme's notes or keyphrases (plurals match) | — |
+
+A rejected proposal is retried with the next prompt template, up to `MAX_LABEL_ATTEMPTS` generations in total (2). If none passes, the theme gets the fallback "Keyphrase 1 and keyphrase 2" (at most 5 words), flagged as a fallback. The interface marks it "named from keywords".
+
+If two labels' embeddings reach `UNIQUENESS_THRESHOLD` (0.85), the smaller theme's label is replaced. The replacement is a fallback built from that theme's top keyphrases that share no word with the other label, and it is recorded in the label stage event.
+
+Prompt templates, the two few-shot examples and the decoding settings are in the versioned file `src/pipeline/label-prompt.json` (version 2: greedy decoding, at most 12 new tokens, repetition penalty 1.2).
+
+Why these settings:
+- The relevance threshold was planned at 0.35. With bge-small, any on-topic text scores 0.5 to 0.9 against a theme, so 0.35 let unrelated sentences through.
+- Raising it to 0.7, adding few-shot examples (prompt version 2) and making the degeneracy gate stricter took flan-t5-base from 0.58 to 0.67 within two attempts on the demo sample. The earlier figure counted labels that the stricter gates now reject.
+- The evidence is in [2026-11-29-labels-prompt1-flan-t5-base](benchmarks/2026-11-29-labels-prompt1-flan-t5-base.md) (prompt 1, threshold 0.35) and [2026-11-29-labels-flan-t5-base](benchmarks/2026-11-29-labels-flan-t5-base.md) (prompt 2, threshold 0.7). The other candidates are in ADR 002.
+
+`MAX_LABEL_ATTEMPTS` and `UNIQUENESS_THRESHOLD` are still the planned values. They will be checked when the label model is chosen.
+
 ## Stages
 
 1. Embed — _to be written_

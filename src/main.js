@@ -169,7 +169,13 @@ function renderThemes() {
       state.themes.map((theme, t) =>
         h('li', { class: 'theme' }, [
           h('div', { class: 'theme-header' }, [
-            h('h3', { id: `theme-${t}` }, [theme.label]),
+            h('h3', { id: `theme-${t}` }, [
+              theme.label,
+              // A generated name that failed its checks was replaced by keywords: say so.
+              theme.labelSource === 'fallback'
+                ? h('span', { class: 'label-note' }, [h('span', { class: 'visually-hidden' }, [', ']), 'named from keywords'])
+                : null,
+            ]),
             h('span', { class: 'count' }, [`${theme.noteIndexes.length} ${theme.noteIndexes.length === 1 ? 'note' : 'notes'}`]),
           ]),
           theme.keyphrases.length
