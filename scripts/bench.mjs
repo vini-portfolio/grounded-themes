@@ -112,13 +112,29 @@ function sampleMemory(pid) {
  * Playwright routes dedicated-worker requests in Chromium, so model files
  * downloaded by the worker are throttled too.
  */
+const sizes = new Map();
+async function sizeOf(url) {
+  if (!sizes.has(url)) {
+    try {
+      const res = await fetch(url, { method: 'HEAD', redirect: 'follow' });
+      sizes.set(url, Number(res.headers.get('content-length')) || 0);
+    } catch {
+      sizes.set(url, 0);
+    }
+  }
+  return sizes.get(url);
+}
+
 async function throttle(context, mbps) {
   const bytesPerMs = (mbps * 1e6) / 8 / 1000;
+  // The delay is applied before the request goes out, from the file's size
+  // (a HEAD request from the benchmark itself). Bodies are not passed through
+  // the benchmark, which fails for model files of several hundred MB.
   await context.route('**/*', async (route) => {
-    const response = await route.fetch();
-    const body = await response.body();
-    await new Promise((r) => setTimeout(r, body.length / bytesPerMs));
-    await route.fulfill({ response, body });
+    const req = route.request();
+    const size = req.method() === 'GET' ? await sizeOf(req.url()) : 0;
+    await new Promise((r) => setTimeout(r, size / bytesPerMs));
+    await route.continue();
   });
 }
 
@@ -164,6 +180,13 @@ async function newPage(context) {
       last = now;
     }, 20);
   });
+  // Surface page and worker failures in the benchmark log.
+  page.on('crash', () => log('page crashed'));
+  page.on('pageerror', (err) => log('page error:', String(err).slice(0, 500)));
+  page.on('console', (m) => {
+    if (m.type() === 'error' || m.type() === 'warning') log(`console ${m.type()}:`, m.text().slice(0, 500));
+  });
+  page.on('worker', (w) => w.on('close', () => log('worker closed')));
   await page.goto(BASE);
   await page.waitForSelector('#app[data-ready="true"]');
   return page;

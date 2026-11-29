@@ -24,10 +24,12 @@ jobs:
       - name: Build the test build once
         run: npm run build:e2e
       - name: Candidates
+        env:
+          LABEL_MODELS: smollm2-135m flan-t5-base qwen2.5-0.5b
         run: |
           set +e
           status=0
-          for m in none flan-t5-base smollm2-135m qwen2.5-0.5b; do
+          for m in ${LABEL_MODELS:-none flan-t5-base smollm2-135m qwen2.5-0.5b}; do
             npm run bench -- --no-build --runs 5 --cold-runs 2 --label-model "$m" --name "ci-labels-$m" || status=1
           done
           exit $status
