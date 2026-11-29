@@ -1,7 +1,10 @@
-// Test fixtures. `test` serves model files from a local cache when
-// MODEL_CACHE_DIR is set (CI restores it with actions/cache), fetching and
-// saving them on a miss. Privacy and cache tests import `coldTest` instead,
-// which always talks to the real model host.
+// Test fixtures. `test` turns the label model off (theme names come from
+// keyphrases), so most tests download only the small embedding model, and
+// serves model files from a local cache when MODEL_CACHE_DIR is set (CI
+// restores it with actions/cache), fetching and saving them on a miss.
+// Privacy, cache and label tests import `coldTest` instead: the app as
+// shipped, label model included, talking to the real model host. (Serving
+// the label model's large files through a route crashes the browser.)
 import { test as base, expect } from '@playwright/test';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -26,6 +29,9 @@ const withConsole = base.extend({
 
 export const test = withConsole.extend({
   context: async ({ context }, use) => {
+    await context.addInitScript(() => {
+      window.__gtLabelModel = 'none';
+    });
     if (CACHE) {
       mkdirSync(CACHE, { recursive: true });
       await context.route('https://huggingface.co/**', async (route) => {
