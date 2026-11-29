@@ -34,9 +34,9 @@ Designed to meet WCAG 2.2 AA. What is verified so far:
 
 - an automated axe scan for WCAG A and AA rules on the landing page, the results and an open note, in light and dark color schemes ([`tests/e2e/a11y.spec.js`](tests/e2e/a11y.spec.js), run in CI)
 - a keyboard-only test: run the sample, open and close a note's closest matches
-- a VoiceOver pass on macOS by the owner on 2026-11-28 (this branch's preview): no problems found
+- VoiceOver passes by the owner on 2026-11-28, on macOS and on iOS (Safari): no problems found
 
-Not yet done: a VoiceOver pass on iOS and a full manual audit against each WCAG 2.2 criterion. Automated scans find only part of the issues, so "designed to meet" stays until those are recorded.
+Not yet done: a manual audit against each WCAG 2.2 A and AA criterion, using [docs/accessibility-checklist.md](docs/accessibility-checklist.md). Automated scans find only part of the issues, so "designed to meet" stays until those are recorded.
 
 ## Network
 
