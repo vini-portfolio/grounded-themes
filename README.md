@@ -26,7 +26,7 @@ Design notes: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Runtime decisions: [
 
 Run the 50-note demo sample in one click, or paste notes (one per line), and Grounded Themes groups them into themes on your device: it embeds each note, reduces the vectors with principal component analysis, compares spherical k-means with agglomerative clustering and picks the number of themes by silhouette score, then names each theme from its most distinctive keyphrases. Open any note in a theme to see its five closest matches right below it. Everything runs in a Web Worker in your browser.
 
-Theme names are keyphrase-based for now; validated generated labels come next.
+Theme names come from a small language model running in your browser. A name is shown only if it passes three checks (not degenerate, on topic, grounded in the notes' words); otherwise the theme is named from its keywords and marked so. See [Theme labels](docs/ARCHITECTURE.md#theme-labels).
 
 ## Accessibility
 
@@ -48,7 +48,10 @@ Not yet done: a VoiceOver pass on iOS and a full manual audit against each WCAG 
 
 | Model | Revision | License | Source |
 |---|---|---|---|
-| Xenova/bge-small-en-v1.5 (ONNX, q8) | `ea104da` | MIT (upstream BAAI/bge-small-en-v1.5) | [Hugging Face](https://huggingface.co/Xenova/bge-small-en-v1.5) |
+| Xenova/bge-small-en-v1.5 (ONNX, q8): note embeddings | `ea104da` | MIT (upstream BAAI/bge-small-en-v1.5) | [Hugging Face](https://huggingface.co/Xenova/bge-small-en-v1.5) |
+| Xenova/flan-t5-base (ONNX, q8): theme names | `c6a1b98` | Apache-2.0 (upstream google/flan-t5-base) | [Hugging Face](https://huggingface.co/Xenova/flan-t5-base) |
+
+The label model was chosen by benchmark: [ADR 002](docs/adr/002-label-model.md).
 
 Third-party libraries: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 

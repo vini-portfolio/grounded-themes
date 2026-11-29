@@ -46,8 +46,8 @@ export const LABEL_MODEL_CANDIDATES = Object.freeze({
   }),
 });
 
-// The label model in use; null means keyphrase names only.
-export const LABEL_MODEL = null;
+// The label model in use (docs/adr/002-label-model.md); null means keyphrase names only.
+export const LABEL_MODEL = LABEL_MODEL_CANDIDATES['flan-t5-base'];
 
 // Notes are truncated to this many tokens. 256 keeps batches small and fast;
 // bge-small accepts up to 512, and notes are rarely longer than a few dozen.

@@ -31,7 +31,7 @@ Measured by `npm run bench` (results in `docs/benchmarks/`); a run on the refere
 |---|---|
 | Warm run, demo sample, labels included | ≤ 20 s |
 | Cold run (including downloads) at 50 Mbit/s | ≤ 90 s |
-| Total model download | ≤ 300 MB |
+| Total model download | ≤ 330 MB (raised from 300 MB on 2026-11-28 so the label model fits; see [ADR 002](002-label-model.md)) |
 | Peak memory | ≤ 2 GB on the reference laptop, ≤ 1 GB on the reference iPhone |
 | Main-thread tasks during a run | none over 200 ms |
 | Notes per run | 8 to 500 |
@@ -59,7 +59,7 @@ Latest reference result ([2026-11-28-macbook-m2](../benchmarks/2026-11-28-macboo
 
 Clustering results match the CI runs exactly (the runs are seeded): demo sample mean ARI 0.632, 4–6 themes per run.
 
-Measurement methods (`scripts/bench.mjs`): peak memory of the browser and all its processes, sampled every 100 ms, as proportional set size on Linux and resident set size elsewhere (which overstates, because shared pages count once per process); cross-origin isolation is off, so `performance.measureUserAgentSpecificMemory` is unavailable. The iPhone is measured by hand with Safari Web Inspector. Cold runs use a fresh browser profile and delay each response by its size at 50 Mbit/s after fetching it; parallel downloads overlap, so this approximates a shared link rather than shaping traffic. Main-thread blocking is measured with a 20 ms heartbeat on the page (the Long Tasks API reports nothing in headless Chromium): a tick arriving more than 50 ms late is recorded as a block of that length, so blocks under 50 ms are not recorded, checked against a deliberate 300 ms task before each benchmark, including one run per dataset through the real interface. In those interface runs blocking counts from the click on "Find themes" until the themes and the whole note list are in the page; the time Chromium takes to fill the text box with the test's notes is the browser's own work and is reported separately.
+Measurement methods (`scripts/bench.mjs`): peak memory of the browser and all its processes, sampled every 100 ms, as proportional set size on Linux and resident set size elsewhere (which overstates, because shared pages count once per process); cross-origin isolation is off, so `performance.measureUserAgentSpecificMemory` is unavailable. The iPhone is measured by hand with Safari Web Inspector. Cold runs use a fresh browser profile and delay each request by its file size at 50 Mbit/s (size from a HEAD request) before it goes out; parallel downloads overlap, so this approximates a shared link rather than shaping traffic. Main-thread blocking is measured with a 20 ms heartbeat on the page (the Long Tasks API reports nothing in headless Chromium): a tick arriving more than 50 ms late is recorded as a block of that length, so blocks under 50 ms are not recorded, checked against a deliberate 300 ms task before each benchmark, including one run per dataset through the real interface. In those interface runs blocking counts from the click on "Find themes" until the themes and the whole note list are in the page; the time Chromium takes to fill the text box with the test's notes is the browser's own work and is reported separately.
 
 ## Pipeline constants
 

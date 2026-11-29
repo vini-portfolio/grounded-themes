@@ -61,7 +61,7 @@ const embedder = createEmbedder({
     const tenth = Math.floor((l / Math.max(t, 1)) * 10);
     if (tenth !== lastAnnounced) {
       lastAnnounced = tenth;
-      status.textContent = `Downloading the model: ${(l / 1048576).toFixed(1)} of at least ${(t / 1048576).toFixed(1)} MB`;
+      status.textContent = `Downloading the models: ${(l / 1048576).toFixed(1)} of at least ${(t / 1048576).toFixed(1)} MB`;
     }
     setProgress(l, Math.max(t, l, 1), 'First run only');
   },
@@ -103,9 +103,9 @@ if (import.meta.env.VITE_FAULT_HOOKS === '1') {
 
 const input = h('textarea', { id: 'notes-input', rows: '6', 'aria-describedby': 'notes-hint' });
 const runButton = h('button', { type: 'button', class: 'secondary', onclick: () => run(runButton) }, ['Find themes']);
-// The benchmark's measured download size (docs/benchmarks).
+// The benchmark's measured download size for both models (docs/benchmarks).
 const downloadNotice = h('p', { class: 'download-notice' }, [
-  'The first run downloads a 59 MB language model. After that it is saved in this browser, and nothing you paste is uploaded.',
+  'The first run downloads about 320 MB of language models. After that they are saved in this browser, and nothing you paste is uploaded.',
 ]);
 // Loads the demo sample in one click and runs it.
 const sampleButton = h(

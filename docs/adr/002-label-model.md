@@ -1,6 +1,6 @@
 # ADR 002: Label model
 
-**Status:** proposed. No candidate meets every budget, so the owner decides between the options in [Decision needed](#decision-needed). Until then the app keeps keyphrase names (`LABEL_MODEL = null` in `src/worker/runtime-config.js`).
+**Status:** accepted on 2026-11-28. **flan-t5-base** is the label model (`LABEL_MODEL` in `src/worker/runtime-config.js`). The owner raised the download budget from 300 MB to 330 MB so it fits (see [Decision](#decision)).
 
 ## Context
 
@@ -60,7 +60,7 @@ A first run with prompt version 1 and a 0.35 relevance threshold ([files `2026-1
 |---|---|---|---|
 | Warm ≤ 20 s (demo sample) | pass (13.3 s) | fail (42.5 s on CI; about 22 s expected on the reference laptop) | fail |
 | Cold ≤ 90 s | pass | pass | fail |
-| Download ≤ 300 MB | **fail (320.5 MB)** | pass | fail |
+| Download ≤ 300 MB (330 MB from 2026-11-28) | **fail at 300 MB, pass at 330 MB (320.5 MB)** | pass | fail |
 | Memory ≤ 2 GB (laptop) | pass | pass | fail |
 | 500 notes ≤ 40 s | pass | fail | fail |
 | License allows commercial use | yes | yes | yes |
@@ -74,11 +74,12 @@ No candidate meets every budget:
 
 Even the best candidate's names are uneven. They often name the products a group mentions ("Chocolate glaze on plain buns") or quote one note ("Waited 15 min for a latte"), rather than the group's purpose ("Service complaints"). The gates catch empty, chatty, off-topic and copied output. They can't judge whether a name captures the purpose. That is why the pass rate is a gate pass rate, not a quality score.
 
-## Decision needed
+## Decision
 
-The plan offers two ways forward when no model meets the budgets:
+When no model met every budget, the plan allowed two ways forward: revise the download budget, or ship v1 with keyphrase names and move generated labels to v1.1.
 
-1. **Revise the download budget** to 330 MB with a dated spec change, and select flan-t5-base. The selection rule then picks it: it meets every other budget and has the highest pass rate. Generated names ship in v1, behind the gates and the fallback.
-2. **Ship v1 with keyphrase names** and move generated labels to v1.1. The code, gates and benchmark stay in the repository with the label model switched off. The model choice is revisited in v1.1, and the candidate list can change then.
+On 2026-11-28 the owner chose the first. The total model download budget rose from 300 MB to 330 MB, measured as the benchmark reports it (binary megabytes). That leaves about 10 MB of headroom over flan-t5-base's 320.5 MB.
 
-Once the owner decides, this ADR moves to accepted and records the decision with its date.
+With that budget the selection rule picks **flan-t5-base**. It meets every budget, and it has the highest pass rate within two attempts on all three datasets. Generated names ship in v1, behind the gates and the keyphrase fallback.
+
+The slice's exit gate is a full benchmark rerun with flan-t5-base in the app. Its results are linked from [ARCHITECTURE.md](../ARCHITECTURE.md#theme-labels).

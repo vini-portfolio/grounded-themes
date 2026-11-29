@@ -37,7 +37,7 @@ The demo-sample checks pass: every run has 4–8 themes, and the mean ARI over a
 
 ## Theme labels
 
-A label model, when one is configured, proposes each theme's name. The model choice is in [ADR 002](adr/002-label-model.md), and the app has no label model until that decision is made. Each proposal is normalized: first line only, no "Name:" prefix, no quotes, no final punctuation, sentence case. It is shown only if it passes all three gates (`src/pipeline/labels.js`):
+A label model, when one is configured, proposes each theme's name. The model is flan-t5-base, chosen by benchmark in [ADR 002](adr/002-label-model.md). Each proposal is normalized: first line only, no "Name:" prefix, no quotes, no final punctuation, sentence case. It is shown only if it passes all three gates (`src/pipeline/labels.js`):
 
 | Gate | Rule | Setting |
 |---|---|---|
