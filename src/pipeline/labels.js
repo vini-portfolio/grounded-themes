@@ -215,9 +215,13 @@ export async function labelThemes({
   const replacements = [];
   if (themes.length > 1) {
     const vecs = (await embed(results.map((r) => r.label))).vectors.map(unit);
+    // A theme's label is replaced at most once; a pair still similar after
+    // that (the embedding ignores a "(n)" suffix) is left as it is.
+    const replaced = new Set();
     const collision = () => {
       for (let a = 0; a < themes.length; a += 1) {
         for (let b = a + 1; b < themes.length; b += 1) {
+          if (replaced.has(a) || replaced.has(b)) continue;
           const sim = dot(vecs[a], vecs[b]);
           if (results[a].label.toLowerCase() === results[b].label.toLowerCase() || sim >= uniquenessThreshold) return [a, b, sim];
         }
@@ -242,6 +246,7 @@ export async function labelThemes({
         fallback: fromModel,
         replacedLabel: previous,
       };
+      replaced.add(drop);
       vecs[drop] = unit((await embed([label])).vectors[0]);
       replacements.push({ theme: themes[drop].index, keptTheme: themes[keep].index, similarity: round(sim), replaced: previous, label });
     }
