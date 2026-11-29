@@ -5,7 +5,7 @@
 // MAX_LABEL_ATTEMPTS generations; if none passes, the theme gets a keyphrase
 // fallback. Near-duplicate labels across themes are then replaced.
 // Pure: the model and the embedder are injected.
-import PROMPT from './label-prompt.json';
+import PROMPT from './label-prompt.json' with { type: 'json' };
 import { MAX_LABEL_ATTEMPTS, RELEVANCE_THRESHOLD, UNIQUENESS_THRESHOLD } from './constants.js';
 import { STOPWORDS, sameWord, tokenize } from './keyphrases.js';
 import { dot, unit } from './linalg.js';
