@@ -19,6 +19,23 @@ export const MAX_FALLBACK_WORDS = 5;
 
 const round = (x, p = 4) => Math.round(x * 10 ** p) / 10 ** p;
 
+/** Shortest label accepted, in words (the prompt asks for 2 to 5). */
+export const MIN_LABEL_WORDS = 2;
+
+// Words that show the model talking about the task instead of naming the
+// group ("This note group is…", "Sure! Here are…"). A label containing one
+// counts as degenerate.
+const META_WORDS = new Set(['note', 'notes', 'group', 'groups', 'name', 'named', 'title', 'topic', 'topics', 'sure', 'here', 'answer', 'list']);
+const CHATTER_START = /^(?:the|this|these|it|i|my|you|your|here|sure|a|an)\s+(?:note|notes|group|is|are|list|name|topic|answer|subject|text)\b/i;
+
+/** The few-shot examples as (prompt, name) pairs, rendered with the first template. */
+export function fewShot() {
+  return PROMPT.examples.map((e) => ({
+    prompt: PROMPT.templates[0].replace('{keyphrases}', e.keyphrases).replace('{notes}', e.notes),
+    name: e.name,
+  }));
+}
+
 /** Builds the prompt for a theme and attempt (1-based). */
 export function buildPrompt({ keyphrases, exampleNotes }, attempt) {
   const template = PROMPT.templates[Math.min(attempt, PROMPT.templates.length) - 1];
@@ -67,14 +84,20 @@ export function toSentenceCase(s) {
 }
 
 /**
- * Degeneracy gate: non-empty, at most MAX_LABEL_WORDS words, no token repeated
- * more than twice, and not a copy of (a line of) the prompt.
+ * Degeneracy gate: non-empty, MIN_LABEL_WORDS to MAX_LABEL_WORDS words, no
+ * token repeated more than twice, not talking about the task (meta words such
+ * as "note" or "name", or chatter like "Sure! Here are…"), and not a copy of
+ * (a line of) the prompt or of a few-shot example's name.
  * @returns {{ pass: boolean, reason?: string }}
  */
 export function degeneracyGate(label, prompt) {
   const tokens = tokenize(label);
   if (!tokens.length) return { pass: false, reason: 'empty' };
   if (tokens.length > MAX_LABEL_WORDS) return { pass: false, reason: 'too long' };
+  if (tokens.length < MIN_LABEL_WORDS) return { pass: false, reason: 'too short' };
+  if (CHATTER_START.test(label) || tokens.some((t) => META_WORDS.has(t)) || /[!?":]/.test(label)) {
+    return { pass: false, reason: 'talks about the task' };
+  }
   const counts = new Map();
   for (const t of tokens) counts.set(t, (counts.get(t) ?? 0) + 1);
   if ([...counts.values()].some((c) => c > 2)) return { pass: false, reason: 'repeated word' };
@@ -85,7 +108,10 @@ export function degeneracyGate(label, prompt) {
     .map((x) => norm(x.replace(/^-\s*/, '')))
     .filter(Boolean);
   // A copy of a whole prompt line (an example note, the instruction, the key-word list).
-  if (promptLines.some((p) => p === l || (l.length > 20 && p.includes(l)))) return { pass: false, reason: 'copies the prompt' };
+  const exampleNames = PROMPT.examples.map((e) => norm(e.name));
+  if (exampleNames.includes(l) || promptLines.some((p) => p === l || (l.length > 20 && p.includes(l)))) {
+    return { pass: false, reason: 'copies the prompt' };
+  }
   return { pass: true };
 }
 

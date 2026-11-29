@@ -25,7 +25,7 @@ import {
 } from '@huggingface/transformers';
 import { classifyError } from './errors.js';
 import { runPipeline } from '../pipeline/index.js';
-import { PROMPT } from '../pipeline/labels.js';
+import { PROMPT, fewShot } from '../pipeline/labels.js';
 import { EMBEDDING_MODEL, LABEL_MODEL, LABEL_MODEL_CANDIDATES, MAX_TOKENS, MODEL_HOST, ortPaths } from './runtime-config.js';
 
 const FAULT_HOOKS = import.meta.env.VITE_FAULT_HOOKS === '1';
@@ -200,18 +200,27 @@ async function loadLabelModel(spec, backend, cache) {
   return labelLoaded;
 }
 
-/** Returns generate(prompt) for the label model: greedy decoding with the settings in label-prompt.json. */
+/**
+ * Returns generate(prompt) for the label model: the few-shot examples, then
+ * the theme's prompt, decoded greedily with the settings in label-prompt.json.
+ */
 function labelGenerator(loadedLabel) {
   const { tokenizer, model: net, spec } = loadedLabel;
   const decoding = PROMPT.decoding;
+  const shots = fewShot();
   return async (prompt) => {
     if (spec.kind === 'seq2seq') {
-      const inputs = tokenizer(`${PROMPT.system}\n\n${prompt}`, { truncation: true, max_length: 512 });
+      const text = [PROMPT.system, ...shots.map((x) => `${x.prompt} ${x.name}`), prompt].join('\n\n');
+      const inputs = tokenizer(text, { truncation: true, max_length: 512 });
       const out = await net.generate({ ...inputs, ...decoding });
       return tokenizer.decode(out[0], { skip_special_tokens: true });
     }
     const messages = [
       { role: 'system', content: PROMPT.system },
+      ...shots.flatMap((x) => [
+        { role: 'user', content: x.prompt },
+        { role: 'assistant', content: x.name },
+      ]),
       { role: 'user', content: prompt },
     ];
     const inputs = tokenizer.apply_chat_template(messages, { add_generation_prompt: true, return_dict: true });

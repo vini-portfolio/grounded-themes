@@ -53,7 +53,8 @@ const AUTUMN = theme(1, [3, 4, 5], ['pumpkin', 'autumn menu', 'maple glaze']);
 
 describe('prompt template', () => {
   it('is versioned and has decoding settings and one template per attempt', () => {
-    expect(PROMPT.version).toBe(1);
+    expect(PROMPT.version).toBe(2);
+    expect(PROMPT.examples.length).toBeGreaterThan(0);
     expect(PROMPT.decoding).toMatchObject({ do_sample: false, max_new_tokens: expect.any(Number) });
     expect(PROMPT.templates.length).toBeGreaterThanOrEqual(MAX_LABEL_ATTEMPTS);
   });
@@ -106,6 +107,23 @@ describe('gates on stored model outputs', () => {
     expect(degeneracyGate('Sourdough, oven, butter', prompt)).toMatchObject({ pass: false, reason: 'copies the prompt' });
     expect(degeneracyGate(normalizeLabel(TEXTS[0]), prompt).pass).toBe(false);
     expect(degeneracyGate('Sourdough and croissant failures', prompt)).toEqual({ pass: true });
+  });
+
+  // Outputs recorded from the label-model comparison (docs/benchmarks/2026-11-29-labels-prompt1-*.json).
+  it.each([
+    ['Cake', 'too short'],
+    ['The note group is named "cranberry orange scon', 'talks about the task'],
+    ['Sure! here are some possible names', 'talks about the task'],
+    ['A list of notes', 'talks about the task'],
+    ['Notes: - low sugar desserts for a', 'talks about the task'],
+    ['The note is "muffins and chocolate." it has', 'talks about the task'],
+    ['Requests for longer opening hours', 'copies the prompt'],
+  ])('degeneracy rejects the recorded output %j (%s)', (label, reason) => {
+    expect(degeneracyGate(normalizeLabel(label), prompt)).toMatchObject({ pass: false, reason });
+  });
+
+  it.each(['Holiday party orders', 'Price of pies', 'Savory summer barbecue toppings'])('degeneracy accepts the recorded output %j', (label) => {
+    expect(degeneracyGate(normalizeLabel(label), prompt)).toEqual({ pass: true });
   });
 
   it('relevance rejects an off-topic label and accepts an on-topic one', () => {

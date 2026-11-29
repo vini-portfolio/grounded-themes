@@ -403,7 +403,7 @@ async function main() {
       runs: RUNS,
       coldRuns: COLD_RUNS,
       seeds: Array.from({ length: RUNS }, (_, i) => C.DEFAULT_SEED + i),
-      cold: `fresh browser profile per run; each response delayed by its size at ${THROTTLE_MBPS} Mbit/s after fetching (parallel downloads overlap, so this approximates a shared link rather than shaping traffic)`,
+      cold: `fresh browser profile per run; each request delayed by its file size at ${THROTTLE_MBPS} Mbit/s (size from a HEAD request) before it goes out (parallel downloads overlap, so this approximates a shared link rather than shaping traffic)`,
       warm: 'model files cached; a new page per run (as on a repeat visit), so the model is loaded from cache each time; pipeline driven through a test hook',
       ui: 'one run per dataset through the real interface (paste, click, wait until the themes and the whole note list are in the page) to include rendering; time counts from the paste, main-thread blocking from the click (filling the text box is the browser\'s own work and is reported separately)',
       memory:

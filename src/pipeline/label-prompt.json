@@ -1,13 +1,25 @@
 {
-  "version": 1,
-  "note": "Prompt templates and decoding settings for theme labels. Attempt n uses templates[n - 1]. Placeholders: {keyphrases} (comma-separated top keyphrases), {notes} (one '- ' line per example note). Changing anything here is a design change: bump the version and rerun the benchmark (docs/ARCHITECTURE.md, theme labels).",
-  "system": "You name groups of notes. Reply with the name only: 2 to 5 words, no quotes, no punctuation at the end.",
-  "templates": [
-    "Notes:\n{notes}\nKey words: {keyphrases}\nWrite a short name (2 to 5 words) for what these notes have in common.",
-    "These notes share one topic.\n{notes}\nThe topic involves: {keyphrases}.\nName the topic in 2 to 5 words."
+  "version": 2,
+  "note": "Prompt templates and decoding settings for theme labels. Attempt n uses templates[n - 1]. Placeholders: {keyphrases} (comma-separated top keyphrases), {notes} (one '- ' line per example note). The examples teach the format and the kind of name wanted (what the notes are for, not which product they mention); they come from other domains on purpose. Changing anything here is a design change: bump the version and rerun the benchmark (docs/ARCHITECTURE.md, theme labels).",
+  "system": "You name groups of notes by what they have in common. Reply with the name only: 2 to 5 words, no quotes, no explanation.",
+  "examples": [
+    {
+      "notes": "- Members asked if the gym could stay open until midnight\n- Several people want early weekend hours\n- Please open at 5 am on weekdays",
+      "keyphrases": "open, hours, weekend",
+      "name": "Requests for longer opening hours"
+    },
+    {
+      "notes": "- The export button crashes the app on large files\n- Search returns nothing after the update\n- Login fails when the password has a symbol",
+      "keyphrases": "crashes, update, fails",
+      "name": "Bugs reported after the update"
+    }
   ],
-  "exampleNotes": 3,
-  "exampleNoteChars": 140,
+  "templates": [
+    "Notes:\n{notes}\nKey words: {keyphrases}\nName:",
+    "These notes share one purpose.\n{notes}\nThey mention: {keyphrases}.\nShort name for the group:"
+  ],
+  "exampleNotes": 4,
+  "exampleNoteChars": 100,
   "decoding": {
     "max_new_tokens": 12,
     "do_sample": false,
