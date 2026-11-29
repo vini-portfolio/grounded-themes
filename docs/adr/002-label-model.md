@@ -31,17 +31,21 @@ These are CI figures, not the reference laptop. On the MacBook the embedding-onl
 | sample (50 notes) | pass rate | 0.62 / 0.67 | 0.04 / 0.04 | 0.29 / 0.46 |
 | | warm run, mean (label stage) | 13.3 s (7.7 s) | 42.5 s (37.8 s) | 68.1 s (57.3 s) |
 | | cold run at 50 Mbit/s, mean | 54.5 s | 78.0 s | 165.8 s |
-| | peak memory (PSS) | 1.60 GB | 1.30 GB | 3.14 GB |
+| | peak memory, warm runs (PSS) | 1.60 GB | 1.30 GB | 3.14 GB |
 | test (16 notes) | pass rate | 0.50 / 0.50 | 0.00 / 0.00 | 0.40 / 0.60 |
 | | warm run, mean (label stage) | 8.0 s (3.4 s) | 20.3 s (16.7 s) | 32.9 s (23.5 s) |
 | | cold run at 50 Mbit/s, mean | 46.5 s | 56.2 s | 134.4 s |
-| | peak memory (PSS) | 1.58 GB | 1.30 GB | 3.11 GB |
+| | peak memory, warm runs (PSS) | 1.58 GB | 1.30 GB | 3.11 GB |
 | stress (180 notes) | pass rate | 0.59 / 0.64 | 0.00 / 0.00 | 0.28 / 0.41 |
 | | warm run, mean (label stage) | 26.0 s (17.6 s) | 94.2 s (87.1 s) | 149.9 s (133.4 s) |
 | | cold run at 50 Mbit/s, mean | 65.0 s | 129.3 s | 231.6 s |
-| | peak memory (PSS) | 1.60 GB | 1.40 GB | 3.28 GB |
+| | peak memory, warm runs (PSS) | 1.60 GB | 1.40 GB | 3.28 GB |
 | all | total download (both models) | **320.5 MB** | 188.9 MB | 546.4 MB |
 | all | 500 notes through the interface | 32.4 s | 99.4 s | 143.1 s |
+
+Memory is the highest peak over the warm runs. The budget table in each benchmark report also counts the interface run, which can be slightly higher (SmolLM2: 1.31 GB).
+
+The workflow writes its reports as `ci-labels-<candidate>`. They're committed under dated names, with only the `name` field changed.
 
 Sources:
 - [flan-t5-base](../benchmarks/2026-11-29-labels-flan-t5-base.md)

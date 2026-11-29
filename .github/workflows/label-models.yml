@@ -25,6 +25,7 @@ jobs:
         run: npm run build:e2e
       - name: Candidates
         env:
+          # Candidates to run; add 'none' for a keyphrase-only baseline.
           LABEL_MODELS: smollm2-135m flan-t5-base qwen2.5-0.5b
         run: |
           set +e

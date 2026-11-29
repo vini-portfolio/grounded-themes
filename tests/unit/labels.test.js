@@ -207,7 +207,8 @@ describe('unique labels', () => {
     const { labels, replacements } = await labelThemes({
       themes: [big, small],
       texts: TEXTS,
-      embed: async (texts) => ({ vectors: texts.map(() => unit([1, 0.001])) }), // every label looks identical
+      // The generated label embeds identically for both themes; anything else embeds normally.
+      embed: async (texts) => ({ vectors: texts.map((x) => (x === 'Oven and autumn ideas' ? unit([1, ...new Array(DIMS - 1).fill(0)]) : fakeVector(x))) }),
       // Both themes' notes contain a word of this label, so it passes for both.
       generate: async () => 'Oven and autumn ideas',
       relevanceThreshold: -1,
@@ -218,6 +219,38 @@ describe('unique labels', () => {
     expect(replacements[0].similarity).toBeGreaterThanOrEqual(UNIQUENESS_THRESHOLD);
     expect(labels[0]).toMatchObject({ label: 'Oven and autumn ideas', fallback: false });
     expect(labels[1]).toMatchObject({ label: 'Pumpkin', fallback: true, source: 'fallback' });
+  });
+
+  it('without a model, a colliding keyphrase name is replaced but stays a keyphrase name (not a fallback)', async () => {
+    const big = theme(0, [0, 1, 2], ['sourdough', 'oven', 'butter']);
+    const small = { ...theme(1, [3, 4], ['sourdough', 'oven']), scored: [{ phrase: 'sourdough' }, { phrase: 'pumpkin' }, { phrase: 'autumn' }] };
+    const { labels, replacements } = await labelThemes({ themes: [big, small], texts: TEXTS, embed: fakeEmbed });
+    expect(replacements).toHaveLength(1);
+    expect(labels[1]).toMatchObject({ label: 'Pumpkin and autumn', source: 'keyphrase', fallback: false });
+  });
+
+  it('checks a replacement against every other label, not only later ones', async () => {
+    const t = (i, idx, k) => ({ ...theme(i, idx, k), scored: k.map((phrase) => ({ phrase })) });
+    const themes = [t(0, [0, 1, 2], ['sourdough', 'oven']), t(1, [3], ['pumpkin', 'autumn', 'sourdough', 'oven']), t(2, [4, 5], ['pumpkin', 'autumn'])];
+    const { labels } = await labelThemes({ themes, texts: TEXTS, embed: fakeEmbed });
+    const names = labels.map((l) => l.label.toLowerCase());
+    expect(new Set(names).size).toBe(names.length);
+  });
+
+  it('treats an embedding failure during the gates as a failed attempt', async () => {
+    let calls = 0;
+    const { labels } = await labelThemes({
+      themes: [FAILS],
+      texts: TEXTS,
+      embed: async (texts) => {
+        calls += 1;
+        if (calls <= 2) throw new Error('embedder down');
+        return fakeEmbed(texts);
+      },
+      generate: async () => 'Sourdough and croissant failures',
+    });
+    expect(labels[0].fallback).toBe(true);
+    expect(labels[0].attempts[0].gates.relevance).toMatchObject({ pass: false, reason: 'embedding failed: embedder down' });
   });
 
   it('without a model, names themes from keyphrases', async () => {

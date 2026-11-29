@@ -7,7 +7,7 @@
 // Pure: the model and the embedder are injected.
 import PROMPT from './label-prompt.json' with { type: 'json' };
 import { MAX_LABEL_ATTEMPTS, RELEVANCE_THRESHOLD, UNIQUENESS_THRESHOLD } from './constants.js';
-import { STOPWORDS, sameWord, tokenize } from './keyphrases.js';
+import { STOPWORDS, sameWord, tokenize, topKeyphrases } from './keyphrases.js';
 import { dot, unit } from './linalg.js';
 
 export { PROMPT };
@@ -184,11 +184,15 @@ export async function labelThemes({
       const gates = {};
       gates.degeneracy = error ? { pass: false, reason: 'generation failed' } : degeneracyGate(label, prompt);
       if (gates.degeneracy.pass) {
-        const [v] = (await embed([label])).vectors;
-        gates.relevance = relevanceGate(v, th.centroid, relevanceThreshold);
+        try {
+          const [v] = (await embed([label])).vectors;
+          gates.relevance = relevanceGate(v, th.centroid, relevanceThreshold);
+        } catch (err) {
+          gates.relevance = { pass: false, reason: `embedding failed: ${String(err?.message ?? err).slice(0, 80)}` };
+        }
         gates.vocabulary = vocabularyGate(label, themeWords);
       }
-      const pass = gates.degeneracy.pass && gates.relevance.pass && gates.vocabulary.pass;
+      const pass = Boolean(gates.degeneracy.pass && gates.relevance?.pass && gates.vocabulary?.pass);
       attempts.push({ attempt, raw: String(raw).slice(0, 200), label, gates, pass, ...(error ? { error } : {}) });
       if (pass) accepted = { label, attempt };
     }
@@ -205,26 +209,41 @@ export async function labelThemes({
   }
 
   // Uniqueness: replace the smaller theme's label when two are near-identical.
+  // Each replacement is checked again against every other label, so a new
+  // name can't duplicate an earlier one. Without a model the names are all
+  // keyphrase names: a replaced one stays a keyphrase name, not a fallback.
   const replacements = [];
   if (themes.length > 1) {
     const vecs = (await embed(results.map((r) => r.label))).vectors.map(unit);
-    for (let a = 0; a < themes.length; a += 1) {
-      for (let b = a + 1; b < themes.length; b += 1) {
-        const sim = dot(vecs[a], vecs[b]);
-        const same = results[a].label.toLowerCase() === results[b].label.toLowerCase();
-        if (!same && sim < uniquenessThreshold) continue;
-        const [keep, drop] = themes[a].noteIndexes.length >= themes[b].noteIndexes.length ? [a, b] : [b, a];
-        const keepWords = tokenize(results[keep].label);
-        const unused = themes[drop].scored
-          .map((s) => s.phrase)
-          .filter((p) => !tokenize(p).some((w) => keepWords.some((k) => sameWord(k, w))));
-        const previous = results[drop].label;
-        let label = fallbackLabel(unused.length ? unused.slice(0, 2) : themes[drop].keyphrases);
-        if (label.toLowerCase() === results[keep].label.toLowerCase()) label = `${label} (${drop + 1})`;
-        results[drop] = { ...results[drop], label, source: 'fallback', fallback: true, replacedLabel: previous };
-        vecs[drop] = unit((await embed([label])).vectors[0]);
-        replacements.push({ theme: themes[drop].index, keptTheme: themes[keep].index, similarity: round(sim), replaced: previous, label });
+    const collision = () => {
+      for (let a = 0; a < themes.length; a += 1) {
+        for (let b = a + 1; b < themes.length; b += 1) {
+          const sim = dot(vecs[a], vecs[b]);
+          if (results[a].label.toLowerCase() === results[b].label.toLowerCase() || sim >= uniquenessThreshold) return [a, b, sim];
+        }
       }
+      return null;
+    };
+    for (let guard = 0; guard < themes.length * 2; guard += 1) {
+      const hit = collision();
+      if (!hit) break;
+      const [a, b, sim] = hit;
+      const [keep, drop] = themes[a].noteIndexes.length >= themes[b].noteIndexes.length ? [a, b] : [b, a];
+      const used = new Set(results.filter((_, i) => i !== drop).flatMap((r) => tokenize(r.label)));
+      const unused = themes[drop].scored.filter((sc) => !tokenize(sc.phrase).some((w) => [...used].some((k) => sameWord(k, w))));
+      const previous = results[drop].label;
+      let label = fallbackLabel(unused.length ? topKeyphrases(unused, 2).map((x) => x.phrase) : themes[drop].keyphrases);
+      if (results.some((r, i) => i !== drop && r.label.toLowerCase() === label.toLowerCase())) label = `${label} (${drop + 1})`;
+      const fromModel = Boolean(generate);
+      results[drop] = {
+        ...results[drop],
+        label,
+        source: fromModel ? 'fallback' : 'keyphrase',
+        fallback: fromModel,
+        replacedLabel: previous,
+      };
+      vecs[drop] = unit((await embed([label])).vectors[0]);
+      replacements.push({ theme: themes[drop].index, keptTheme: themes[keep].index, similarity: round(sim), replaced: previous, label });
     }
   }
   return { labels: results, replacements };

@@ -118,7 +118,8 @@ async function sizeOf(url) {
     try {
       const res = await fetch(url, { method: 'HEAD', redirect: 'follow' });
       sizes.set(url, Number(res.headers.get('content-length')) || 0);
-    } catch {
+    } catch (err) {
+      log(`throttle: no size for ${url} (${err?.message ?? err}); not delayed`);
       sizes.set(url, 0);
     }
   }
