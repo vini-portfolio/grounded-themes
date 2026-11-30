@@ -61,7 +61,7 @@ const embedder = createEmbedder({
     const tenth = Math.floor((l / Math.max(t, 1)) * 10);
     if (tenth !== lastAnnounced) {
       lastAnnounced = tenth;
-      status.textContent = `Downloading the model: ${(l / 1048576).toFixed(1)} of at least ${(t / 1048576).toFixed(1)} MB`;
+      status.textContent = `Downloading the models: ${(l / 1048576).toFixed(1)} of at least ${(t / 1048576).toFixed(1)} MB`;
     }
     setProgress(l, Math.max(t, l, 1), 'First run only');
   },
@@ -71,12 +71,13 @@ if (import.meta.env.VITE_FAULT_HOOKS === '1') {
   window.__gtInjectFault = (kind) => embedder.injectFault(kind);
   window.__gtState = state;
   // Runs the pipeline with another embedding model or design, for comparisons.
-  window.__gtExperiment = async (texts, { model, pipelineOptions, backend, seed } = {}) => {
+  window.__gtExperiment = async (texts, { model, labelModel, pipelineOptions, backend, seed } = {}) => {
     const t0 = performance.now();
     const events = [];
     const r = await embedder.run(texts, {
       backend: backend ?? (state.backend ??= await detectBackend()),
       modelOverride: model,
+      labelModelOverride: labelModel,
       pipelineOptions,
       seed: seed ?? 42,
       onEvent: (e) => events.push(e),
@@ -92,6 +93,8 @@ if (import.meta.env.VITE_FAULT_HOOKS === '1') {
       clusterScores: events.find((e) => e.stage === 'cluster').payload.scores,
       merges: events.find((e) => e.stage === 'cluster').payload.merges.length,
       labelSources: events.find((e) => e.stage === 'label').payload.themes.map((t) => t.source),
+      labelEvent: events.find((e) => e.stage === 'label').payload,
+      labelModelId: r.labelModelId,
       loadMs: r.loadMs,
       stageMs: Object.fromEntries(events.map((e) => [e.stage, e.durationMs])),
     };
@@ -100,9 +103,9 @@ if (import.meta.env.VITE_FAULT_HOOKS === '1') {
 
 const input = h('textarea', { id: 'notes-input', rows: '6', 'aria-describedby': 'notes-hint' });
 const runButton = h('button', { type: 'button', class: 'secondary', onclick: () => run(runButton) }, ['Find themes']);
-// The benchmark's measured download size (docs/benchmarks).
+// The benchmark's measured download size for both models (docs/benchmarks).
 const downloadNotice = h('p', { class: 'download-notice' }, [
-  'The first run downloads a 59 MB language model. After that it is saved in this browser, and nothing you paste is uploaded.',
+  'The first run downloads about 320 MB of language models. After that they are saved in this browser, and nothing you paste is uploaded.',
 ]);
 // Loads the demo sample in one click and runs it.
 const sampleButton = h(
@@ -166,7 +169,13 @@ function renderThemes() {
       state.themes.map((theme, t) =>
         h('li', { class: 'theme' }, [
           h('div', { class: 'theme-header' }, [
-            h('h3', { id: `theme-${t}` }, [theme.label]),
+            h('h3', { id: `theme-${t}` }, [
+              theme.label,
+              // A generated name that failed its checks was replaced by keywords: say so.
+              theme.labelSource === 'fallback'
+                ? h('span', { class: 'label-note' }, [h('span', { class: 'visually-hidden' }, [', ']), 'named from keywords'])
+                : null,
+            ]),
             h('span', { class: 'count' }, [`${theme.noteIndexes.length} ${theme.noteIndexes.length === 1 ? 'note' : 'notes'}`]),
           ]),
           theme.keyphrases.length
@@ -289,7 +298,9 @@ async function run(trigger) {
     state.backend ??= await detectBackend();
     const result = await embedder.run(notes.map((n) => n.text), {
       // Test builds only: benchmarks can try pipeline options through the real interface.
-      ...(import.meta.env.VITE_FAULT_HOOKS === '1' ? { pipelineOptions: window.__gtPipelineOptions } : {}),
+      ...(import.meta.env.VITE_FAULT_HOOKS === '1'
+        ? { pipelineOptions: window.__gtPipelineOptions, labelModelOverride: window.__gtLabelModel }
+        : {}),
       backend: state.backend,
       cache: state.cache,
       onStage: (stage) => {

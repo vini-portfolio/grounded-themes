@@ -3,8 +3,9 @@
 // comes from the seeded RNG, and each stage reports one typed event.
 import * as C from './constants.js';
 import { selectClustering, mergeSmallClusters } from './cluster.js';
-import { candidateStats, keyphraseName, scoreCandidates, topKeyphrases } from './keyphrases.js';
+import { candidateStats, scoreCandidates, topKeyphrases } from './keyphrases.js';
 import { dot, mean, unit } from './linalg.js';
+import { labelThemes } from './labels.js';
 import { pca } from './reduce.js';
 import { createRng } from './rng.js';
 
@@ -21,6 +22,8 @@ const round = (x, p = 6) => Math.round(x * 10 ** p) / 10 ** p;
  *   onStage?: (stage: string) => void,
  *   onEvent?: (event: object) => void,
  *   now?: () => number,
+ *   generate?: ((prompt: string, attempt: number) => Promise<string>) | null,
+ *   labelModel?: string | null,
  * }} opts
  */
 export async function runPipeline({
@@ -33,6 +36,11 @@ export async function runPipeline({
   reducedDimensions = C.REDUCED_DIMENSIONS,
   minNotesPerTheme = C.MIN_NOTES_PER_THEME,
   kTolerance = 0,
+  generate = null,
+  labelModel = null,
+  maxLabelAttempts = C.MAX_LABEL_ATTEMPTS,
+  relevanceThreshold = C.RELEVANCE_THRESHOLD,
+  uniquenessThreshold = C.UNIQUENESS_THRESHOLD,
 }) {
   if (texts.length < 2) throw new RangeError('runPipeline needs at least two notes');
   const rng = createRng(seed);
@@ -117,7 +125,16 @@ export async function runPipeline({
     const sims = stats[c].map((r) => dot(phraseVectors.get(r.phrase), centroid));
     const scored = scoreCandidates(stats[c], sims, idx.length);
     const keyphrases = topKeyphrases(scored, C.KEYPHRASES_PER_THEME).map((s) => s.phrase);
-    return { index: c, noteIndexes: idx, scored, keyphrases, tfidfApplicable: idx.length >= C.TFIDF_MIN_NOTES };
+    const noteSimilarities = new Map(idx.map((i) => [i, dot(unitVectors[i], centroid)]));
+    return {
+      index: c,
+      noteIndexes: idx,
+      scored,
+      keyphrases,
+      centroid,
+      noteSimilarities,
+      tfidfApplicable: idx.length >= C.TFIDF_MIN_NOTES,
+    };
   });
   emit('extract', t, {
     themes: themes.map((th) => ({
@@ -136,25 +153,34 @@ export async function runPipeline({
     })),
   });
 
-  // Label (interim: keyphrase names until generated labels are added)
+  // Label: generated and gated when a label model is given, keyphrase names otherwise.
   onStage('label');
   t = now();
-  const used = new Map();
-  for (const th of themes) {
-    const base = keyphraseName(th.keyphrases);
-    let label = base;
-    for (let n = 2; used.has(label); n += 1) label = `${base} ${n}`;
-    used.set(label, true);
-    th.label = label;
-  }
+  const labelled = await labelThemes({
+    themes,
+    texts,
+    generate,
+    embed,
+    maxAttempts: maxLabelAttempts,
+    relevanceThreshold,
+    uniquenessThreshold,
+  });
+  themes.forEach((th, i) => {
+    th.label = labelled.labels[i].label;
+    th.labelSource = labelled.labels[i].source;
+  });
   emit('label', t, {
-    themes: themes.map((th) => ({
+    model: generate ? labelModel : null,
+    settings: { maxAttempts: maxLabelAttempts, relevanceThreshold, uniquenessThreshold },
+    themes: themes.map((th, i) => ({
       theme: th.index,
       label: th.label,
-      source: 'keyphrase',
+      source: labelled.labels[i].source,
+      fallback: labelled.labels[i].fallback,
       keyphrases: th.keyphrases,
-      attempts: [],
+      attempts: labelled.labels[i].attempts,
     })),
+    replacements: labelled.replacements,
   });
 
   // Project to 2-D for the map (its own PCA of the full embeddings, not of
@@ -166,7 +192,12 @@ export async function runPipeline({
   emit('project', t, { coordinates, explainedVarianceRatio: round(projection.explainedVarianceRatio) });
 
   return {
-    themes: themes.map((th) => ({ label: th.label, keyphrases: th.keyphrases, noteIndexes: th.noteIndexes })),
+    themes: themes.map((th) => ({
+      label: th.label,
+      labelSource: th.labelSource,
+      keyphrases: th.keyphrases,
+      noteIndexes: th.noteIndexes,
+    })),
     assignments: labels,
     coordinates,
     vectors,

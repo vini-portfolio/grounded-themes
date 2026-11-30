@@ -16,6 +16,39 @@ export const EMBEDDING_MODEL = Object.freeze({
   prefix: '',
 });
 
+// Label-model candidates compared in docs/adr/002-label-model.md. Revisions
+// are pinned commits on the model host; licenses are the upstream cards'.
+export const LABEL_MODEL_CANDIDATES = Object.freeze({
+  'flan-t5-base': Object.freeze({
+    id: 'Xenova/flan-t5-base',
+    revision: 'c6a1b98a4a35e1063d88edaceef4dc52cf3b2784',
+    dtype: 'q8',
+    kind: 'seq2seq',
+    license: 'Apache-2.0',
+    upstream: 'google/flan-t5-base',
+  }),
+  'smollm2-135m': Object.freeze({
+    id: 'HuggingFaceTB/SmolLM2-135M-Instruct',
+    revision: '12fd25f77366fa6b3b4b768ec3050bf629380bac',
+    dtype: 'q8',
+    kind: 'causal',
+    license: 'Apache-2.0',
+    upstream: 'HuggingFaceTB/SmolLM2-135M-Instruct',
+  }),
+  'qwen2.5-0.5b': Object.freeze({
+    id: 'onnx-community/Qwen2.5-0.5B-Instruct',
+    revision: '22942cb7d7ba4cc81bb4673549ca4d4614469b5e',
+    // q8 (512 MB) rather than q4: this repository's q4 file is larger (786 MB).
+    dtype: 'q8',
+    kind: 'causal',
+    license: 'Apache-2.0',
+    upstream: 'Qwen/Qwen2.5-0.5B-Instruct',
+  }),
+});
+
+// The label model in use (docs/adr/002-label-model.md); null means keyphrase names only.
+export const LABEL_MODEL = LABEL_MODEL_CANDIDATES['flan-t5-base'];
+
 // Notes are truncated to this many tokens. 256 keeps batches small and fast;
 // bge-small accepts up to 512, and notes are rarely longer than a few dozen.
 export const MAX_TOKENS = 256;

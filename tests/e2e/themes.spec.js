@@ -103,5 +103,5 @@ coldTest('shows download progress on the first run', async ({ page }) => {
   await recordStatus(page);
   await embedNotes(page, sample.slice(0, 8).map((n) => n.text));
   const shown = await page.evaluate(() => window.__statusLog);
-  expect(shown.some((t) => /^Downloading the model: \d+\.\d of at least \d+\.\d MB$/.test(t))).toBe(true);
+  expect(shown.some((t) => /^Downloading the models: \d+\.\d of at least \d+\.\d MB$/.test(t))).toBe(true);
 });

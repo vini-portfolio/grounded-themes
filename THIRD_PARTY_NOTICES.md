@@ -7,6 +7,7 @@ Grounded Themes runs or bundles the following third-party components. Each keeps
 | Model | Revision | License | Source |
 |---|---|---|---|
 | Xenova/bge-small-en-v1.5 (ONNX conversion of BAAI/bge-small-en-v1.5) | ea104dacec62c0de699686887e3f920caeb4f3e3 | MIT (upstream) | https://huggingface.co/Xenova/bge-small-en-v1.5 |
+| Xenova/flan-t5-base (ONNX conversion of google/flan-t5-base) | c6a1b98a4a35e1063d88edaceef4dc52cf3b2784 | Apache-2.0 (upstream: https://huggingface.co/google/flan-t5-base) | https://huggingface.co/Xenova/flan-t5-base |
 
 ## Libraries bundled into the site
 

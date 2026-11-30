@@ -1,5 +1,5 @@
 import { coldTest as test, embedNotes, expect } from './fixtures.js';
-import { EMBEDDING_MODEL } from '../../src/worker/runtime-config.js';
+import { EMBEDDING_MODEL, LABEL_MODEL } from '../../src/worker/runtime-config.js';
 
 const MODEL_HOSTS = [/^huggingface\.co$/, /(^|\.)hf\.co$/, /(^|\.)huggingface\.co$/];
 const MARKER = 'zebra-quokka-7731';
@@ -34,15 +34,17 @@ test.describe('@privacy network behavior', () => {
       expect(r.url().includes(MARKER), `note text in URL ${r.url()}`).toBe(false);
       expect((r.postData() ?? '').includes(MARKER), `note text in body of ${r.url()}`).toBe(false);
     }
-    expect(offSite.length).toBeGreaterThan(0); // the cold run really downloaded the model
+    expect(offSite.length).toBeGreaterThan(0); // the cold run really downloaded the models
+    if (LABEL_MODEL) {
+      expect(offSite.some((u) => u.pathname.includes(`/${LABEL_MODEL.id}/`)), 'label model downloaded').toBe(true);
+    }
     for (const url of offSite) {
       if (url.host === 'huggingface.co') {
         // Every request to the hub names the pinned revision, never a branch
         // (the hub may redirect /resolve/<rev>/ to /api/resolve-cache/models/<id>/<rev>/).
-        const pinned = [
-          `/${EMBEDDING_MODEL.id}/resolve/${EMBEDDING_MODEL.revision}/`,
-          `/api/resolve-cache/models/${EMBEDDING_MODEL.id}/${EMBEDDING_MODEL.revision}/`,
-        ];
+        const pinned = [EMBEDDING_MODEL, LABEL_MODEL]
+          .filter(Boolean)
+          .flatMap((m) => [`/${m.id}/resolve/${m.revision}/`, `/api/resolve-cache/models/${m.id}/${m.revision}/`]);
         expect(pinned.some((p) => url.pathname.startsWith(p)), `unpinned request ${url.href}`).toBe(true);
       }
     }

@@ -2,7 +2,7 @@
 // embedding model once and runs the pipeline off the main thread.
 //
 // Messages in:  { type: 'run', id, texts, seed, backend?: 'webgpu' | 'wasm', cache?: boolean,
-//                 modelOverride?, pipelineOptions? }   (the last two honored in test builds only)
+//                 modelOverride?, labelModelOverride?, pipelineOptions? }   (the last three honored in test builds only)
 //               { type: 'fault', kind }   (test builds only)
 // Messages out: { type: 'progress', file, loaded, total }
 //               { type: 'stage', id, stage } and { type: 'event', id, event } during a run
@@ -10,10 +10,23 @@
 //                 truncated, backend, cacheFailed, downloadedBytes, modelId }
 //               ({ type: 'error', id, kind: 'busy' } if a run is already in progress)
 //               { type: 'error', id, kind, hosts, message }
-import { AutoModel, BertTokenizer, env, mean_pooling } from '@huggingface/transformers';
+import {
+  AutoModel,
+  AutoModelForCausalLM,
+  AutoModelForSeq2SeqLM,
+  BertTokenizer,
+  GPT2Tokenizer,
+  LlamaTokenizer,
+  PreTrainedTokenizer,
+  Qwen2Tokenizer,
+  T5Tokenizer,
+  env,
+  mean_pooling,
+} from '@huggingface/transformers';
 import { classifyError } from './errors.js';
 import { runPipeline } from '../pipeline/index.js';
-import { EMBEDDING_MODEL, MAX_TOKENS, MODEL_HOST, ortPaths } from './runtime-config.js';
+import { PROMPT, fewShot } from '../pipeline/labels.js';
+import { EMBEDDING_MODEL, LABEL_MODEL, LABEL_MODEL_CANDIDATES, MAX_TOKENS, MODEL_HOST, ortPaths } from './runtime-config.js';
 
 const FAULT_HOOKS = import.meta.env.VITE_FAULT_HOOKS === '1';
 // The embedding model in use. Test builds may swap it per run to compare models.
@@ -104,8 +117,8 @@ const TOKENIZER_CACHE = 'grounded-themes-tokenizer';
 // The tokenizer files are fetched here, at the pinned revision, because the
 // library's tokenizer loader first checks for tokenizer_config.json on the
 // main branch, on every load, ignoring the requested revision.
-async function fetchModelJSON(file, cache) {
-  const url = `${MODEL_HOST}${model.id}/resolve/${model.revision}/${file}`;
+async function fetchModelJSON(file, cache, spec = model) {
+  const url = `${MODEL_HOST}${spec.id}/resolve/${spec.revision}/${file}`;
   const store = cache && 'caches' in self ? await caches.open(TOKENIZER_CACHE) : null;
   let res = store ? await store.match(url) : undefined;
   if (!res) {
@@ -126,16 +139,18 @@ async function fetchModelJSON(file, cache) {
   return res.json();
 }
 
-async function loadTokenizer(cache) {
+const TOKENIZERS = { BertTokenizer, T5Tokenizer, GPT2Tokenizer, Qwen2Tokenizer, LlamaTokenizer };
+
+async function loadTokenizer(cache, spec = model) {
   const [json, config] = await Promise.all([
-    fetchModelJSON('tokenizer.json', cache),
-    fetchModelJSON('tokenizer_config.json', cache),
+    fetchModelJSON('tokenizer.json', cache, spec),
+    fetchModelJSON('tokenizer_config.json', cache, spec),
   ]);
-  // Only BERT-style tokenizers are wired up; fail clearly for anything else.
-  if (config.tokenizer_class && config.tokenizer_class !== 'BertTokenizer') {
-    throw new Error(`unsupported tokenizer ${config.tokenizer_class} for ${model.id}`);
+  const name = config.tokenizer_class?.replace(/Fast$/, '');
+  if (spec === model && name && name !== 'BertTokenizer') {
+    throw new Error(`unsupported tokenizer ${config.tokenizer_class} for ${spec.id}`);
   }
-  return new BertTokenizer(json, config);
+  return new (TOKENIZERS[name] ?? PreTrainedTokenizer)(json, config);
 }
 
 // The model is loaded directly (not through pipeline()) so its requests,
@@ -159,6 +174,60 @@ async function load(backend, cache) {
   ]);
   loaded = { tokenizer, model: net, backend, cache, key: modelKey(model) };
   return loaded;
+}
+
+let labelLoaded = null; // { tokenizer, model, spec, backend, cache, key }
+
+async function loadLabelModel(spec, backend, cache) {
+  const key = modelKey(spec);
+  if (labelLoaded && labelLoaded.key === key && labelLoaded.backend === backend && labelLoaded.cache === cache) {
+    return labelLoaded;
+  }
+  if (labelLoaded) {
+    try {
+      await labelLoaded.model.dispose?.();
+    } catch {
+      // Replaced below either way.
+    }
+    labelLoaded = null;
+  }
+  const Model = spec.kind === 'seq2seq' ? AutoModelForSeq2SeqLM : AutoModelForCausalLM;
+  const [tokenizer, net] = await Promise.all([
+    loadTokenizer(cache, spec),
+    Model.from_pretrained(spec.id, { revision: spec.revision, dtype: spec.dtype, device: backend }),
+  ]);
+  labelLoaded = { tokenizer, model: net, spec, backend, cache, key };
+  return labelLoaded;
+}
+
+/**
+ * Returns generate(prompt) for the label model: the few-shot examples, then
+ * the theme's prompt, decoded greedily with the settings in label-prompt.json.
+ */
+function labelGenerator(loadedLabel) {
+  const { tokenizer, model: net, spec } = loadedLabel;
+  const decoding = PROMPT.decoding;
+  const shots = fewShot();
+  return async (prompt) => {
+    if (spec.kind === 'seq2seq') {
+      const text = [PROMPT.system, ...shots.map((x) => `${x.prompt} ${x.name}`), prompt].join('\n\n');
+      const inputs = tokenizer(text, { truncation: true, max_length: 512 });
+      const out = await net.generate({ ...inputs, ...decoding });
+      return tokenizer.decode(out[0], { skip_special_tokens: true });
+    }
+    const messages = [
+      { role: 'system', content: PROMPT.system },
+      ...shots.flatMap((x) => [
+        { role: 'user', content: x.prompt },
+        { role: 'assistant', content: x.name },
+      ]),
+      { role: 'user', content: prompt },
+    ];
+    const inputs = tokenizer.apply_chat_template(messages, { add_generation_prompt: true, return_dict: true });
+    const out = await net.generate({ ...inputs, ...decoding });
+    const promptLength = inputs.input_ids.dims.at(-1);
+    return tokenizer.batch_decode(out.slice(null, [promptLength, null]), { skip_special_tokens: true })[0];
+  };
 }
 
 function maybeFault(stage) {
@@ -227,9 +296,9 @@ async function prepare(backend, cache) {
 }
 
 /** Runs the whole pipeline here, off the main thread, reporting each stage. */
-const PIPELINE_OPTION_NAMES = ['reducedDimensions', 'minNotesPerTheme', 'kTolerance'];
+const PIPELINE_OPTION_NAMES = ['reducedDimensions', 'minNotesPerTheme', 'kTolerance', 'maxLabelAttempts', 'relevanceThreshold'];
 
-async function run({ id, texts, backend = 'wasm', cache = true, seed, modelOverride, pipelineOptions }) {
+async function run({ id, texts, backend = 'wasm', cache = true, seed, modelOverride, labelModelOverride, pipelineOptions }) {
   if (running) {
     self.postMessage({ type: 'error', id, kind: 'busy', hosts: [], message: 'a run is already in progress' });
     return;
@@ -237,15 +306,19 @@ async function run({ id, texts, backend = 'wasm', cache = true, seed, modelOverr
   running = true;
   try {
     model = EMBEDDING_MODEL;
+    let labelSpec = LABEL_MODEL;
     let testOptions = {};
     if (FAULT_HOOKS) {
       // gt-test-override: model and pipeline-option overrides exist only in test builds.
       if (modelOverride) model = modelOverride;
+      if (labelModelOverride === 'none') labelSpec = null;
+      else if (labelModelOverride) labelSpec = LABEL_MODEL_CANDIDATES[labelModelOverride] ?? labelModelOverride;
       for (const k of PIPELINE_OPTION_NAMES) if (pipelineOptions?.[k] !== undefined) testOptions[k] = pipelineOptions[k];
     }
     downloadedBytes = 0;
     const loadStart = performance.now();
     await prepare(backend, cache);
+    const generate = labelSpec ? labelGenerator(await loadLabelModel(labelSpec, backend, cache)) : null;
     const loadMs = Math.round(performance.now() - loadStart);
     let noteTruncated = 0;
     let first = true;
@@ -253,6 +326,8 @@ async function run({ id, texts, backend = 'wasm', cache = true, seed, modelOverr
       texts,
       seed,
       ...testOptions,
+      generate,
+      labelModel: labelSpec ? modelKey(labelSpec) : null,
       embed: async (batch) => {
         const out = await embedTexts(batch, backend, cache);
         if (first) noteTruncated = out.truncated; // the first call embeds the notes
@@ -280,6 +355,7 @@ async function run({ id, texts, backend = 'wasm', cache = true, seed, modelOverr
         downloadedBytes,
         loadMs,
         modelId: model.id,
+        labelModelId: labelSpec ? modelKey(labelSpec) : null,
       },
       [flat.buffer],
     );

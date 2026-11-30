@@ -1,0 +1,4381 @@
+{
+  "name": "2026-11-29-labels-flan-t5-base",
+  "date": "2026-11-29T02:01:16.966Z",
+  "commit": "b4fbe0e",
+  "ciRun": "vini-portfolio/grounded-themes/actions/runs/46211611979",
+  "reference": false,
+  "machine": {
+    "platform": "linux",
+    "arch": "x64",
+    "cpu": "AMD EPYC 7763 64-Core Processor",
+    "cores": 4,
+    "memoryBytes": 16759431168
+  },
+  "model": {
+    "id": "Xenova/bge-small-en-v1.5",
+    "revision": "ea104dacec62c0de699686887e3f920caeb4f3e3",
+    "dtype": "q8"
+  },
+  "labelModel": {
+    "key": "flan-t5-base",
+    "id": "Xenova/flan-t5-base",
+    "revision": "c6a1b98a4a35e1063d88edaceef4dc52cf3b2784",
+    "dtype": "q8",
+    "license": "Apache-2.0",
+    "upstream": "google/flan-t5-base"
+  },
+  "pipelineOptions": {},
+  "constants": {
+    "REDUCED_DIMENSIONS": 28,
+    "K_MAX": 12,
+    "MIN_NOTES_PER_THEME": 6,
+    "MAX_LABEL_ATTEMPTS": 2,
+    "RELEVANCE_THRESHOLD": 0.7,
+    "UNIQUENESS_THRESHOLD": 0.85,
+    "MIN_CLUSTER_SIZE": 3,
+    "AGGLOMERATIVE_MAX_N": 150,
+    "KMEANS_RUNS": 30
+  },
+  "method": {
+    "runs": 5,
+    "coldRuns": 2,
+    "seeds": [
+      42,
+      43,
+      44,
+      45,
+      46
+    ],
+    "cold": "fresh browser profile per run; each request delayed by its file size at 50 Mbit/s (size from a HEAD request) before it goes out (parallel downloads overlap, so this approximates a shared link rather than shaping traffic)",
+    "warm": "model files cached; a new page per run (as on a repeat visit), so the model is loaded from cache each time; pipeline driven through a test hook",
+    "ui": "one run per dataset through the real interface (paste, click, wait until the themes and the whole note list are in the page) to include rendering; time counts from the paste, main-thread blocking from the click (filling the text box is the browser's own work and is reported separately)",
+    "memory": "peak proportional set size (PSS, shared pages split) of the browser and all its processes, sampled every 100 ms",
+    "longTasks": "main-thread blocking measured by a 20 ms heartbeat on the page: a tick arriving more than 50 ms late is recorded as a block of that length, so blocks under 50 ms are not recorded (the Long Tasks API reports nothing in headless Chromium); validated by a deliberate 300 ms task before the runs",
+    "backend": "WebAssembly (headless browsers have no GPU adapter)",
+    "maxNotes": "500 notes: the 246 unique dataset notes repeated; timing only"
+  },
+  "datasets": {
+    "sample": {
+      "notes": 50,
+      "trueThemes": 5,
+      "cold": {
+        "runs": [
+          {
+            "seed": 42,
+            "totalMs": 56388,
+            "loadMs": 45086,
+            "stageMs": {
+              "embed": 1057.8,
+              "reduce": 25.7,
+              "cluster": 46,
+              "extract": 437.8,
+              "label": 9563.8,
+              "project": 7.2
+            },
+            "downloadedBytes": 336119389,
+            "themes": 5,
+            "selected": {
+              "algorithm": "kmeans",
+              "k": 5,
+              "silhouette": 0.146357
+            },
+            "merges": 0,
+            "silhouette": {
+              "kmeans": 0.146357,
+              "agglomerative": 0.116101
+            },
+            "bestK": {
+              "kmeans": 5,
+              "agglomerative": 8
+            },
+            "kAgreement": false,
+            "labels": {
+              "themes": 5,
+              "firstAttempt": 1,
+              "afterRetry": 1,
+              "fallback": 3,
+              "replaced": 0,
+              "keyphraseOnly": 0,
+              "passRateFirst": 0.2,
+              "passRateAfterRetry": 0.4,
+              "generations": 9
+            },
+            "labelDetail": [
+              {
+                "label": "Chocolate glaze on plain buns",
+                "source": "generated",
+                "attempts": [
+                  {
+                    "label": "Chocolate glaze on plain buns",
+                    "pass": true,
+                    "relevance": 0.7978,
+                    "failed": []
+                  }
+                ]
+              },
+              {
+                "label": "Croissant and overnight",
+                "source": "fallback",
+                "attempts": [
+                  {
+                    "label": "Bbq chicken",
+                    "pass": false,
+                    "relevance": 0.6397,
+                    "failed": [
+                      "relevance",
+                      "vocabulary: no word from the notes"
+                    ]
+                  },
+                  {
+                    "label": "Notes by name",
+                    "pass": false,
+                    "relevance": null,
+                    "failed": [
+                      "degeneracy: talks about the task"
+                    ]
+                  }
+                ]
+              },
+              {
+                "label": "People who like to order",
+                "source": "generated-retry",
+                "attempts": [
+                  {
+                    "label": "Ham and cheese croissant",
+                    "pass": false,
+                    "relevance": null,
+                    "failed": [
+                      "degeneracy: copies the prompt"
+                    ]
+                  },
+                  {
+                    "label": "People who like to order",
+                    "pass": true,
+                    "relevance": 0.7939,
+                    "failed": []
+                  }
+                ]
+              },
+              {
+                "label": "Summer and cake",
+                "source": "fallback",
+                "attempts": [
+                  {
+                    "label": "Apple cider donuts for the fall harvest weekend",
+                    "pass": false,
+                    "relevance": null,
+                    "failed": [
+                      "degeneracy: copies the prompt"
+                    ]
+                  },
+                  {
+                    "label": "Christmas, easter, christmas, christmas",
+                    "pass": false,
+                    "relevance": null,
+                    "failed": [
+                      "degeneracy: repeated word"
+                    ]
+                  }
+                ]
+              },
+              {
+                "label": "Price and charge extra",
+                "source": "fallback",
+                "attempts": [
+                  {
+                    "label": "Price the custom cakes by serving instead of by size",
+                    "pass": false,
+                    "relevance": null,
+                    "failed": [
+                      "degeneracy: too long"
+                    ]
+                  },
+                  {
+                    "label": "Key words: cake, price, price",
+                    "pass": false,
+                    "relevance": null,
+                    "failed": [
+                      "degeneracy: talks about the task"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "ari": 0.8046727937105526,
+            "nmi": 0.8383493091597665,
+            "peakMemoryBytes": 1466350592,
+            "longTasksOver200": 0,
+            "longestTaskMs": 0,
+            "backend": "wasm"
+          },
+          {
+            "seed": 42,
+            "totalMs": 52600,
+            "loadMs": 41250,
+            "stageMs": {
+              "embed": 1014.4,
+              "reduce": 22.1,
+              "cluster": 69.9,
+              "extract": 399.5,
+              "label": 9670.5,
+              "project": 23.7
+            },
+            "downloadedBytes": 336119389,
+            "themes": 5,
+            "selected": {
+              "algorithm": "kmeans",
+              "k": 5,
+              "silhouette": 0.146357
+            },
+            "merges": 0,
+            "silhouette": {
+              "kmeans": 0.146357,
+              "agglomerative": 0.116101
+            },
+            "bestK": {
+              "kmeans": 5,
+              "agglomerative": 8
+            },
+            "kAgreement": false,
+            "labels": {
+              "themes": 5,
+              "firstAttempt": 1,
+              "afterRetry": 1,
+              "fallback": 3,
+              "replaced": 0,
+              "keyphraseOnly": 0,
+              "passRateFirst": 0.2,
+              "passRateAfterRetry": 0.4,
+              "generations": 9
+            },
+            "labelDetail": [
+              {
+                "label": "Chocolate glaze on plain buns",
+                "source": "generated",
+                "attempts": [
+                  {
+                    "label": "Chocolate glaze on plain buns",
+                    "pass": true,
+                    "relevance": 0.7978,
+                    "failed": []
+                  }
+                ]
+              },
+              {
+                "label": "Croissant and overnight",
+                "source": "fallback",
+                "attempts": [
+                  {
+                    "label": "Bbq chicken",
+                    "pass": false,
+                    "relevance": 0.6397,
+                    "failed": [
+                      "relevance",
+                      "vocabulary: no word from the notes"
+                    ]
+                  },
+                  {
+                    "label": "Notes by name",
+                    "pass": false,
+                    "relevance": null,
+                    "failed": [
+                      "degeneracy: talks about the task"
+                    ]
+                  }
+                ]
+              },
+              {
+                "label": "People who like to order",
+                "source": "generated-retry",
+                "attempts": [
+                  {
+                    "label": "Ham and cheese croissant",
+                    "pass": false,
+                    "relevance": null,
+                    "failed": [
+                      "degeneracy: copies the prompt"
+                    ]
+                  },
+                  {
+                    "label": "People who like to order",
+                    "pass": true,
+                    "relevance": 0.7939,
+                    "failed": []
+                  }
+                ]
+              },
+              {
+                "label": "Summer and cake",
+                "source": "fallback",
+                "attempts": [
+                  {
+                    "label": "Apple cider donuts for the fall harvest weekend",
+                    "pass": false,
+                    "relevance": null,
+                    "failed": [
+                      "degeneracy: copies the prompt"
+                    ]
+                  },
+                  {
+                    "label": "Christmas, easter, christmas, christmas",
+                    "pass": false,
+                    "relevance": null,
+                    "failed": [
+                      "degeneracy: repeated word"
+                    ]
+                  }
+                ]
+              },
+              {
+                "label": "Price and charge extra",
+                "source": "fallback",
+                "attempts": [
+                  {
+                    "label": "Price the custom cakes by serving instead of by size",
+                    "pass": false,
+                    "relevance": null,
+                    "failed": [
+                      "degeneracy: too long"
+                    ]
+                  },
+                  {
+                    "label": "Key words: cake, price, price",
+                    "pass": false,
+                    "relevance": null,
+                    "failed": [
+                      "degeneracy: talks about the task"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "ari": 0.8046727937105526,
+            "nmi": 0.8383493091597665,
+            "peakMemoryBytes": 1453809664,
+            "longTasksOver200": 0,
+            "longestTaskMs": 0,
+            "backend": "wasm"
+          }
+        ],
+        "summary": {
+          "totalMs": {
+            "mean": 54494,
+            "min": 52600,
+            "max": 56388,
+            "n": 2
+          },
+          "loadMs": {
+            "mean": 43168,
+            "min": 41250,
+            "max": 45086,
+            "n": 2
+          },
+          "stageMs": {
+            "embed": {
+              "mean": 1036.1,
+              "min": 1014.4,
+              "max": 1057.8,
+              "n": 2
+            },
+            "reduce": {
+              "mean": 23.9,
+              "min": 22.1,
+              "max": 25.7,
+              "n": 2
+            },
+            "cluster": {
+              "mean": 57.95,
+              "min": 46,
+              "max": 69.9,
+              "n": 2
+            },
+            "extract": {
+              "mean": 418.65,
+              "min": 399.5,
+              "max": 437.8,
+              "n": 2
+            },
+            "label": {
+              "mean": 9617.15,
+              "min": 9563.8,
+              "max": 9670.5,
+              "n": 2
+            },
+            "project": {
+              "mean": 15.45,
+              "min": 7.2,
+              "max": 23.7,
+              "n": 2
+            }
+          },
+          "downloadedBytes": {
+            "mean": 336119389,
+            "min": 336119389,
+            "max": 336119389,
+            "n": 2
+          },
+          "themes": {
+            "mean": 5,
+            "min": 5,
+            "max": 5,
+            "n": 2
+          },
+          "merges": {
+            "mean": 0,
+            "min": 0,
+            "max": 0,
+            "n": 2
+          },
+          "silhouetteKmeans": {
+            "mean": 0.146357,
+            "min": 0.146357,
+            "max": 0.146357,
+            "n": 2
+          },
+          "silhouetteAgglomerative": {
+            "mean": 0.116101,
+            "min": 0.116101,
+            "max": 0.116101,
+            "n": 2
+          },
+          "bestKKmeans": {
+            "mean": 5,
+            "min": 5,
+            "max": 5,
+            "n": 2
+          },
+          "bestKAgglomerative": {
+            "mean": 8,
+            "min": 8,
+            "max": 8,
+            "n": 2
+          },
+          "kAgreementShare": {
+            "mean": 0,
+            "min": 0,
+            "max": 0,
+            "n": 2
+          },
+          "ari": {
+            "mean": 0.8046727937105526,
+            "min": 0.8046727937105526,
+            "max": 0.8046727937105526,
+            "n": 2
+          },
+          "nmi": {
+            "mean": 0.8383493091597665,
+            "min": 0.8383493091597665,
+            "max": 0.8383493091597665,
+            "n": 2
+          },
+          "peakMemoryBytes": {
+            "mean": 1460080128,
+            "min": 1453809664,
+            "max": 1466350592,
+            "n": 2
+          },
+          "longTasksOver200": {
+            "mean": 0,
+            "min": 0,
+            "max": 0,
+            "n": 2
+          },
+          "labelFirstAttempt": {
+            "mean": 1,
+            "min": 1,
+            "max": 1,
+            "n": 2
+          },
+          "labelAfterRetry": {
+            "mean": 1,
+            "min": 1,
+            "max": 1,
+            "n": 2
+          },
+          "labelFallback": {
+            "mean": 3,
+            "min": 3,
+            "max": 3,
+            "n": 2
+          },
+          "labelReplaced": {
+            "mean": 0,
+            "min": 0,
+            "max": 0,
+            "n": 2
+          },
+          "labelPassRateFirst": {
+            "mean": 0.2,
+            "min": 0.2,
+            "max": 0.2,
+            "n": 2
+          },
+          "labelPassRateAfterRetry": {
+            "mean": 0.4,
+            "min": 0.4,
+            "max": 0.4,
+            "n": 2
+          },
+          "labelGenerations": {
+            "mean": 9,
+            "min": 9,
+            "max": 9,
+            "n": 2
+          }
+        }
+      },
+      "runs": [
+        {
+          "seed": 42,
+          "totalMs": 15249,
+          "loadMs": 3949,
+          "stageMs": {
+            "embed": 996.3,
+            "reduce": 19.6,
+            "cluster": 68,
+            "extract": 405.5,
+            "label": 9752.8,
+            "project": 6.9
+          },
+          "downloadedBytes": 0,
+          "themes": 5,
+          "selected": {
+            "algorithm": "kmeans",
+            "k": 5,
+            "silhouette": 0.146357
+          },
+          "merges": 0,
+          "silhouette": {
+            "kmeans": 0.146357,
+            "agglomerative": 0.116101
+          },
+          "bestK": {
+            "kmeans": 5,
+            "agglomerative": 8
+          },
+          "kAgreement": false,
+          "labels": {
+            "themes": 5,
+            "firstAttempt": 1,
+            "afterRetry": 1,
+            "fallback": 3,
+            "replaced": 0,
+            "keyphraseOnly": 0,
+            "passRateFirst": 0.2,
+            "passRateAfterRetry": 0.4,
+            "generations": 9
+          },
+          "labelDetail": [
+            {
+              "label": "Chocolate glaze on plain buns",
+              "source": "generated",
+              "attempts": [
+                {
+                  "label": "Chocolate glaze on plain buns",
+                  "pass": true,
+                  "relevance": 0.7978,
+                  "failed": []
+                }
+              ]
+            },
+            {
+              "label": "Croissant and overnight",
+              "source": "fallback",
+              "attempts": [
+                {
+                  "label": "Bbq chicken",
+                  "pass": false,
+                  "relevance": 0.6397,
+                  "failed": [
+                    "relevance",
+                    "vocabulary: no word from the notes"
+                  ]
+                },
+                {
+                  "label": "Notes by name",
+                  "pass": false,
+                  "relevance": null,
+                  "failed": [
+                    "degeneracy: talks about the task"
+                  ]
+                }
+              ]
+            },
+            {
+              "label": "People who like to order",
+              "source": "generated-retry",
+              "attempts": [
+                {
+                  "label": "Ham and cheese croissant",
+                  "pass": false,
+                  "relevance": null,
+                  "failed": [
+                    "degeneracy: copies the prompt"
+                  ]
+                },
+                {
+                  "label": "People who like to order",
+                  "pass": true,
+                  "relevance": 0.7939,
+                  "failed": []
+                }
+              ]
+            },
+            {
+              "label": "Summer and cake",
+              "source": "fallback",
+              "attempts": [
+                {
+                  "label": "Apple cider donuts for the fall harvest weekend",
+                  "pass": false,
+                  "relevance": null,
+                  "failed": [
+                    "degeneracy: copies the prompt"
+                  ]
+                },
+                {
+                  "label": "Christmas, easter, christmas, christmas",
+                  "pass": false,
+                  "relevance": null,
+                  "failed": [
+                    "degeneracy: repeated word"
+                  ]
+                }
+              ]
+            },
+            {
+              "label": "Price and charge extra",
+              "source": "fallback",
+              "attempts": [
+                {
+                  "label": "Price the custom cakes by serving instead of by size",
+                  "pass": false,
+                  "relevance": null,
+                  "failed": [
+                    "degeneracy: too long"
+                  ]
+                },
+                {
+                  "label": "Key words: cake, price, price",
+                  "pass": false,
+                  "relevance": null,
+                  "failed": [
+                    "degeneracy: talks about the task"
+                  ]
+                }
+              ]
+            }
+          ],
+          "ari": 0.8046727937105526,
+          "nmi": 0.8383493091597665,
+          "peakMemoryBytes": 1684141056,
+          "longTasksOver200": 0,
+          "longestTaskMs": 0,
+          "backend": "wasm"
+        },
+        {
+          "seed": 43,
+          "totalMs": 12953,
+          "loadMs": 3954,
+          "stageMs": {
+            "embed": 1021.7,
+            "reduce": 52.7,
+            "cluster": 76,
+            "extract": 454.6,
+            "label": 7334.8,
+            "project": 6.5
+          },
+          "downloadedBytes": 0,
+          "themes": 5,
+          "selected": {
+            "algorithm": "kmeans",
+            "k": 5,
+            "silhouette": 0.124308
+          },
+          "merges": 0,
+          "silhouette": {
+            "kmeans": 0.124308,
+            "agglomerative": 0.116101
+          },
+          "bestK": {
+            "kmeans": 5,
+            "agglomerative": 8
+          },
+          "kAgreement": false,
+          "labels": {
+            "themes": 5,
+            "firstAttempt": 4,
+            "afterRetry": 0,
+            "fallback": 1,
+            "replaced": 0,
+            "keyphraseOnly": 0,
+            "passRateFirst": 0.8,
+            "passRateAfterRetry": 0.8,
+            "generations": 6
+          },
+          "labelDetail": [
+            {
+              "label": "Beans are barely profitable",
+              "source": "generated",
+              "attempts": [
+                {
+                  "label": "Beans are barely profitable",
+                  "pass": true,
+                  "relevance": 0.7652,
+                  "failed": []
+                }
+              ]
+            },
+            {
+              "label": "Brioche collapsed in middle again",
+              "source": "generated",
+              "attempts": [
+                {
+                  "label": "Brioche collapsed in middle again",
+                  "pass": true,
+                  "relevance": 0.7838,
+                  "failed": []
+                }
+              ]
+            },
+            {
+              "label": "Orders, waitlist, sourdough",
+              "source": "generated",
+              "attempts": [
+                {
+                  "label": "Orders, waitlist, sourdough",
+                  "pass": true,
+                  "relevance": 0.792,
+                  "failed": []
+                }
+              ]
+            },
+            {
+              "label": "Cranberry orange stollen",
+              "source": "generated",
+              "attempts": [
+                {
+                  "label": "Cranberry orange stollen",
+                  "pass": true,
+                  "relevance": 0.7592,
+                  "failed": []
+                }
+              ]
+            },
+            {
+              "label": "Savory and summer",
+              "source": "fallback",
+              "attempts": [
+                {
+                  "label": "Savory, savory, savory, savory",
+                  "pass": false,
+                  "relevance": null,
+                  "failed": [
+                    "degeneracy: repeated word"
+                  ]
+                },
+                {
+                  "label": "Key words: savory, summer, summer",
+                  "pass": false,
+                  "relevance": null,
+                  "failed": [
+                    "degeneracy: talks about the task"
+                  ]
+                }
+              ]
+            }
+          ],
+          "ari": 0.6222616604736287,
+          "nmi": 0.7231930428538965,
+          "peakMemoryBytes": 1687891968,
+          "longTasksOver200": 0,
+          "longestTaskMs": 0,
+          "backend": "wasm"
+        },
+        {
+          "seed": 44,
+          "totalMs": 13631,
+          "loadMs": 4098,
+          "stageMs": {
+            "embed": 1029.8,
+            "reduce": 57.6,
+            "cluster": 62.3,
+            "extract": 429.7,
+            "label": 7905.5,
+            "project": 7.1
+          },
+          "downloadedBytes": 0,
+          "themes": 5,
+          "selected": {
+            "algorithm": "kmeans",
+            "k": 5,
+            "silhouette": 0.135651
+          },
+          "merges": 0,
+          "silhouette": {
+            "kmeans": 0.135651,
+            "agglomerative": 0.116101
+          },
+          "bestK": {
+            "kmeans": 5,
+            "agglomerative": 8
+          },
+          "kAgreement": false,
+          "labels": {
+            "themes": 5,
+            "firstAttempt": 3,
+            "afterRetry": 0,
+            "fallback": 2,
+            "replaced": 0,
+            "keyphraseOnly": 0,
+            "passRateFirst": 0.6,
+            "passRateAfterRetry": 0.6,
+            "generations": 7
+          },
+          "labelDetail": [
+            {
+              "label": "Chocolate buns",
+              "source": "generated",
+              "attempts": [
+                {
+                  "label": "Chocolate buns",
+                  "pass": true,
+                  "relevance": 0.7924,
+                  "failed": []
+                }
+              ]
+            },
+            {
+              "label": "Overnight and second",
+              "source": "fallback",
+              "attempts": [
+                {
+                  "label": "Bbq supper",
+                  "pass": false,
+                  "relevance": 0.6456,
+                  "failed": [
+                    "relevance",
+                    "vocabulary: no word from the notes"
+                  ]
+                },
+                {
+                  "label": "Notes: 1 to 5 words, 1 to 5 words",
+                  "pass": false,
+                  "relevance": null,
+                  "failed": [
+                    "degeneracy: too long"
+                  ]
+                }
+              ]
+            },
+            {
+              "label": "Crowd, croissant, order",
+              "source": "generated",
+              "attempts": [
+                {
+                  "label": "Crowd, croissant, order",
+                  "pass": true,
+                  "relevance": 0.8142,
+                  "failed": []
+                }
+              ]
+            },
+            {
+              "label": "Price and charge extra",
+              "source": "fallback",
+              "attempts": [
+                {
+                  "label": "Pistachio paste costs too much to use on",
+                  "pass": false,
+                  "relevance": null,
+                  "failed": [
+                    "degeneracy: copies the prompt"
+                  ]
+                },
+                {
+                  "label": "Key words: cake, food, price",
+                  "pass": false,
+                  "relevance": null,
+                  "failed": [
+                    "degeneracy: talks about the task"
+                  ]
+                }
+              ]
+            },
+            {
+              "label": "Apple cider donuts pumpkins peaches",
+              "source": "generated",
+              "attempts": [
+                {
+                  "label": "Apple cider donuts pumpkins peaches",
+                  "pass": true,
+                  "relevance": 0.8322,
+                  "failed": []
+                }
+              ]
+            }
+          ],
+          "ari": 0.6874826687371749,
+          "nmi": 0.7566089047025152,
+          "peakMemoryBytes": 1655165952,
+          "longTasksOver200": 0,
+          "longestTaskMs": 0,
+          "backend": "wasm"
+        },
+        {
+          "seed": 45,
+          "totalMs": 11888,
+          "loadMs": 4112,
+          "stageMs": {
+            "embed": 1031.3,
+            "reduce": 19.3,
+            "cluster": 81.2,
+            "extract": 376.5,
+            "label": 6188.2,
+            "project": 18.9
+          },
+          "downloadedBytes": 0,
+          "themes": 4,
+          "selected": {
+            "algorithm": "kmeans",
+            "k": 4,
+            "silhouette": 0.142434
+          },
+          "merges": 0,
+          "silhouette": {
+            "kmeans": 0.142434,
+            "agglomerative": 0.116101
+          },
+          "bestK": {
+            "kmeans": 4,
+            "agglomerative": 8
+          },
+          "kAgreement": false,
+          "labels": {
+            "themes": 4,
+            "firstAttempt": 3,
+            "afterRetry": 0,
+            "fallback": 1,
+            "replaced": 0,
+            "keyphraseOnly": 0,
+            "passRateFirst": 0.75,
+            "passRateAfterRetry": 0.75,
+            "generations": 5
+          },
+          "labelDetail": [
+            {
+              "label": "Eat, cake, savory, buns",
+              "source": "generated",
+              "attempts": [
+                {
+                  "label": "Eat, cake, savory, buns",
+                  "pass": true,
+                  "relevance": 0.8338,
+                  "failed": []
+                }
+              ]
+            },
+            {
+              "label": "Overnight and second",
+              "source": "fallback",
+              "attempts": [
+                {
+                  "label": "Bbq supper",
+                  "pass": false,
+                  "relevance": 0.6456,
+                  "failed": [
+                    "relevance",
+                    "vocabulary: no word from the notes"
+                  ]
+                },
+                {
+                  "label": "Notes: 1 to 5 words, 1 to 5 words",
+                  "pass": false,
+                  "relevance": null,
+                  "failed": [
+                    "degeneracy: too long"
+                  ]
+                }
+              ]
+            },
+            {
+              "label": "Orders, waitlist, sourdough",
+              "source": "generated",
+              "attempts": [
+                {
+                  "label": "Orders, waitlist, sourdough",
+                  "pass": true,
+                  "relevance": 0.7892,
+                  "failed": []
+                }
+              ]
+            },
+            {
+              "label": "Pistachio paste cost too much to use on",
+              "source": "generated",
+              "attempts": [
+                {
+                  "label": "Pistachio paste cost too much to use on",
+                  "pass": true,
+                  "relevance": 0.8225,
+                  "failed": []
+                }
+              ]
+            }
+          ],
+          "ari": 0.7011190624849911,
+          "nmi": 0.8222956863202169,
+          "peakMemoryBytes": 1720365056,
+          "longTasksOver200": 0,
+          "longestTaskMs": 0,
+          "backend": "wasm"
+        },
+        {
+          "seed": 46,
+          "totalMs": 12717,
+          "loadMs": 4017,
+          "stageMs": {
+            "embed": 1017.2,
+            "reduce": 43.6,
+            "cluster": 63.3,
+            "extract": 453.6,
+            "label": 7073.2,
+            "project": 7
+          },
+          "downloadedBytes": 0,
+          "themes": 5,
+          "selected": {
+            "algorithm": "kmeans",
+            "k": 5,
+            "silhouette": 0.128716
+          },
+          "merges": 0,
+          "silhouette": {
+            "kmeans": 0.128716,
+            "agglomerative": 0.116101
+          },
+          "bestK": {
+            "kmeans": 5,
+            "agglomerative": 8
+          },
+          "kAgreement": false,
+          "labels": {
+            "themes": 5,
+            "firstAttempt": 4,
+            "afterRetry": 0,
+            "fallback": 1,
+            "replaced": 0,
+            "keyphraseOnly": 0,
+            "passRateFirst": 0.8,
+            "passRateAfterRetry": 0.8,
+            "generations": 6
+          },
+          "labelDetail": [
+            {
+              "label": "Savory, sourdough, rye",
+              "source": "generated",
+              "attempts": [
+                {
+                  "label": "Savory, sourdough, rye",
+                  "pass": true,
+                  "relevance": 0.843,
+                  "failed": []
+                }
+              ]
+            },
+            {
+              "label": "Brioche, butter, croissant",
+              "source": "generated",
+              "attempts": [
+                {
+                  "label": "Brioche, butter, croissant",
+                  "pass": true,
+                  "relevance": 0.7448,
+                  "failed": []
+                }
+              ]
+            },
+            {
+              "label": "Weekend and summer",
+              "source": "fallback",
+              "attempts": [
+                {
+                  "label": "April scotch, apri",
+                  "pass": false,
+                  "relevance": 0.666,
+                  "failed": [
+                    "relevance",
+                    "vocabulary: no word from the notes"
+                  ]
+                },
+                {
+                  "label": "French",
+                  "pass": false,
+                  "relevance": null,
+                  "failed": [
+                    "degeneracy: too short"
+                  ]
+                }
+              ]
+            },
+            {
+              "label": "Order, cinnamon roll, blueberry muffins",
+              "source": "generated",
+              "attempts": [
+                {
+                  "label": "Order, cinnamon roll, blueberry muffins",
+                  "pass": true,
+                  "relevance": 0.7586,
+                  "failed": []
+                }
+              ]
+            },
+            {
+              "label": "Sourdough loaf should go from seven to eight",
+              "source": "generated",
+              "attempts": [
+                {
+                  "label": "Sourdough loaf should go from seven to eight",
+                  "pass": true,
+                  "relevance": 0.8043,
+                  "failed": []
+                }
+              ]
+            }
+          ],
+          "ari": 0.5886812889249932,
+          "nmi": 0.6711620679745737,
+          "peakMemoryBytes": 1695558656,
+          "longTasksOver200": 0,
+          "longestTaskMs": 0,
+          "backend": "wasm"
+        }
+      ],
+      "summary": {
+        "totalMs": {
+          "mean": 13287.6,
+          "min": 11888,
+          "max": 15249,
+          "n": 5
+        },
+        "loadMs": {
+          "mean": 4026,
+          "min": 3949,
+          "max": 4112,
+          "n": 5
+        },
+        "stageMs": {
+          "embed": {
+            "mean": 1019.26,
+            "min": 996.3,
+            "max": 1031.3,
+            "n": 5
+          },
+          "reduce": {
+            "mean": 38.56,
+            "min": 19.3,
+            "max": 57.6,
+            "n": 5
+          },
+          "cluster": {
+            "mean": 70.16,
+            "min": 62.3,
+            "max": 81.2,
+            "n": 5
+          },
+          "extract": {
+            "mean": 423.98,
+            "min": 376.5,
+            "max": 454.6,
+            "n": 5
+          },
+          "label": {
+            "mean": 7650.9,
+            "min": 6188.2,
+            "max": 9752.8,
+            "n": 5
+          },
+          "project": {
+            "mean": 9.28,
+            "min": 6.5,
+            "max": 18.9,
+            "n": 5
+          }
+        },
+        "downloadedBytes": {
+          "mean": 0,
+          "min": 0,
+          "max": 0,
+          "n": 5
+        },
+        "themes": {
+          "mean": 4.8,
+          "min": 4,
+          "max": 5,
+          "n": 5
+        },
+        "merges": {
+          "mean": 0,
+          "min": 0,
+          "max": 0,
+          "n": 5
+        },
+        "silhouetteKmeans": {
+          "mean": 0.13549320000000004,
+          "min": 0.124308,
+          "max": 0.146357,
+          "n": 5
+        },
+        "silhouetteAgglomerative": {
+          "mean": 0.11610099999999998,
+          "min": 0.116101,
+          "max": 0.116101,
+          "n": 5
+        },
+        "bestKKmeans": {
+          "mean": 4.8,
+          "min": 4,
+          "max": 5,
+          "n": 5
+        },
+        "bestKAgglomerative": {
+          "mean": 8,
+          "min": 8,
+          "max": 8,
+          "n": 5
+        },
+        "kAgreementShare": {
+          "mean": 0,
+          "min": 0,
+          "max": 0,
+          "n": 5
+        },
+        "ari": {
+          "mean": 0.680843494866268,
+          "min": 0.5886812889249932,
+          "max": 0.8046727937105526,
+          "n": 5
+        },
+        "nmi": {
+          "mean": 0.7623218022021937,
+          "min": 0.6711620679745737,
+          "max": 0.8383493091597665,
+          "n": 5
+        },
+        "peakMemoryBytes": {
+          "mean": 1688624537.6,
+          "min": 1655165952,
+          "max": 1720365056,
+          "n": 5
+        },
+        "longTasksOver200": {
+          "mean": 0,
+          "min": 0,
+          "max": 0,
+          "n": 5
+        },
+        "labelFirstAttempt": {
+          "mean": 3,
+          "min": 1,
+          "max": 4,
+          "n": 5
+        },
+        "labelAfterRetry": {
+          "mean": 0.2,
+          "min": 0,
+          "max": 1,
+          "n": 5
+        },
+        "labelFallback": {
+          "mean": 1.6,
+          "min": 1,
+          "max": 3,
+          "n": 5
+        },
+        "labelReplaced": {
+          "mean": 0,
+          "min": 0,
+          "max": 0,
+          "n": 5
+        },
+        "labelPassRateFirst": {
+          "mean": 0.6300000000000001,
+          "min": 0.2,
+          "max": 0.8,
+          "n": 5
+        },
+        "labelPassRateAfterRetry": {
+          "mean": 0.6700000000000002,
+          "min": 0.4,
+          "max": 0.8,
+          "n": 5
+        },
+        "labelGenerations": {
+          "mean": 6.6,
+          "min": 5,
+          "max": 9,
+          "n": 5
+        }
+      },
+      "worstAriWindow": {
+        "mean": 0.659094340049053,
+        "runs": [
+          3,
+          5
+        ]
+      },
+      "ui": {
+        "blocks": [],
+        "inputBlockMs": 0,
+        "totalMs": 16146,
+        "peakMemoryBytes": 1706147840,
+        "longTasksOver200": 0,
+        "longestTaskMs": 0
+      }
+    },
+    "test": {
+      "notes": 16,
+      "trueThemes": 4,
+      "cold": {
+        "runs": [
+          {
+            "seed": 42,
+            "totalMs": 45491,
+            "loadMs": 41096,
+            "stageMs": {
+              "embed": 388.8,
+              "reduce": 4.3,
+              "cluster": 3.1,
+              "extract": 149.9,
+              "label": 3687.7,
+              "project": 2.2
+            },
+            "downloadedBytes": 336119389,
+            "themes": 2,
+            "selected": {
+              "algorithm": "agglomerative",
+              "k": 2,
+              "silhouette": 0.141135
+            },
+            "merges": 0,
+            "silhouette": {
+              "kmeans": 0.111857,
+              "agglomerative": 0.141135
+            },
+            "bestK": {
+              "kmeans": 2,
+              "agglomerative": 2
+            },
+            "kAgreement": true,
+            "labels": {
+              "themes": 2,
+              "firstAttempt": 1,
+              "afterRetry": 0,
+              "fallback": 1,
+              "replaced": 0,
+              "keyphraseOnly": 0,
+              "passRateFirst": 0.5,
+              "passRateAfterRetry": 0.5,
+              "generations": 3
+            },
+            "labelDetail": [
+              {
+                "label": "Muffin and buns",
+                "source": "fallback",
+                "attempts": [
+                  {
+                    "label": "Eat, cake, scotch, b",
+                    "pass": false,
+                    "relevance": 0.7473,
+                    "failed": [
+                      "vocabulary: no word from the notes"
+                    ]
+                  },
+                  {
+                    "label": "Key words: cake, scotch, b",
+                    "pass": false,
+                    "relevance": null,
+                    "failed": [
+                      "degeneracy: talks about the task"
+                    ]
+                  }
+                ]
+              },
+              {
+                "label": "Bread pudding, lye bath",
+                "source": "generated",
+                "attempts": [
+                  {
+                    "label": "Bread pudding, lye bath",
+                    "pass": true,
+                    "relevance": 0.7347,
+                    "failed": []
+                  }
+                ]
+              }
+            ],
+            "ari": 0.2857142857142857,
+            "nmi": 0.5771596324111234,
+            "peakMemoryBytes": 1577332736,
+            "longTasksOver200": 0,
+            "longestTaskMs": 0,
+            "backend": "wasm"
+          },
+          {
+            "seed": 42,
+            "totalMs": 47415,
+            "loadMs": 43026,
+            "stageMs": {
+              "embed": 372,
+              "reduce": 3.3,
+              "cluster": 3.1,
+              "extract": 147.4,
+              "label": 3704.7,
+              "project": 8.3
+            },
+            "downloadedBytes": 336119389,
+            "themes": 2,
+            "selected": {
+              "algorithm": "agglomerative",
+              "k": 2,
+              "silhouette": 0.141135
+            },
+            "merges": 0,
+            "silhouette": {
+              "kmeans": 0.111857,
+              "agglomerative": 0.141135
+            },
+            "bestK": {
+              "kmeans": 2,
+              "agglomerative": 2
+            },
+            "kAgreement": true,
+            "labels": {
+              "themes": 2,
+              "firstAttempt": 1,
+              "afterRetry": 0,
+              "fallback": 1,
+              "replaced": 0,
+              "keyphraseOnly": 0,
+              "passRateFirst": 0.5,
+              "passRateAfterRetry": 0.5,
+              "generations": 3
+            },
+            "labelDetail": [
+              {
+                "label": "Muffin and buns",
+                "source": "fallback",
+                "attempts": [
+                  {
+                    "label": "Eat, cake, scotch, b",
+                    "pass": false,
+                    "relevance": 0.7473,
+                    "failed": [
+                      "vocabulary: no word from the notes"
+                    ]
+                  },
+                  {
+                    "label": "Key words: cake, scotch, b",
+                    "pass": false,
+                    "relevance": null,
+                    "failed": [
+                      "degeneracy: talks about the task"
+                    ]
+                  }
+                ]
+              },
+              {
+                "label": "Bread pudding, lye bath",
+                "source": "generated",
+                "attempts": [
+                  {
+                    "label": "Bread pudding, lye bath",
+                    "pass": true,
+                    "relevance": 0.7347,
+                    "failed": []
+                  }
+                ]
+              }
+            ],
+            "ari": 0.2857142857142857,
+            "nmi": 0.5771596324111234,
+            "peakMemoryBytes": 1460871168,
+            "longTasksOver200": 0,
+            "longestTaskMs": 0,
+            "backend": "wasm"
+          }
+        ],
+        "summary": {
+          "totalMs": {
+            "mean": 46453,
+            "min": 45491,
+            "max": 47415,
+            "n": 2
+          },
+          "loadMs": {
+            "mean": 42061,
+            "min": 41096,
+            "max": 43026,
+            "n": 2
+          },
+          "stageMs": {
+            "embed": {
+              "mean": 380.4,
+              "min": 372,
+              "max": 388.8,
+              "n": 2
+            },
+            "reduce": {
+              "mean": 3.8,
+              "min": 3.3,
+              "max": 4.3,
+              "n": 2
+            },
+            "cluster": {
+              "mean": 3.1,
+              "min": 3.1,
+              "max": 3.1,
+              "n": 2
+            },
+            "extract": {
+              "mean": 148.65,
+              "min": 147.4,
+              "max": 149.9,
+              "n": 2
+            },
+            "label": {
+              "mean": 3696.2,
+              "min": 3687.7,
+              "max": 3704.7,
+              "n": 2
+            },
+            "project": {
+              "mean": 5.25,
+              "min": 2.2,
+              "max": 8.3,
+              "n": 2
+            }
+          },
+          "downloadedBytes": {
+            "mean": 336119389,
+            "min": 336119389,
+            "max": 336119389,
+            "n": 2
+          },
+          "themes": {
+            "mean": 2,
+            "min": 2,
+            "max": 2,
+            "n": 2
+          },
+          "merges": {
+            "mean": 0,
+            "min": 0,
+            "max": 0,
+            "n": 2
+          },
+          "silhouetteKmeans": {
+            "mean": 0.111857,
+            "min": 0.111857,
+            "max": 0.111857,
+            "n": 2
+          },
+          "silhouetteAgglomerative": {
+            "mean": 0.141135,
+            "min": 0.141135,
+            "max": 0.141135,
+            "n": 2
+          },
+          "bestKKmeans": {
+            "mean": 2,
+            "min": 2,
+            "max": 2,
+            "n": 2
+          },
+          "bestKAgglomerative": {
+            "mean": 2,
+            "min": 2,
+            "max": 2,
+            "n": 2
+          },
+          "kAgreementShare": {
+            "mean": 1,
+            "min": 1,
+            "max": 1,
+            "n": 2
+          },
+          "ari": {
+            "mean": 0.2857142857142857,
+            "min": 0.2857142857142857,
+            "max": 0.2857142857142857,
+            "n": 2
+          },
+          "nmi": {
+            "mean": 0.5771596324111234,
+            "min": 0.5771596324111234,
+            "max": 0.5771596324111234,
+            "n": 2
+          },
+          "peakMemoryBytes": {
+            "mean": 1519101952,
+            "min": 1460871168,
+            "max": 1577332736,
+            "n": 2
+          },
+          "longTasksOver200": {
+            "mean": 0,
+            "min": 0,
+            "max": 0,
+            "n": 2
+          },
+          "labelFirstAttempt": {
+            "mean": 1,
+            "min": 1,
+            "max": 1,
+            "n": 2
+          },
+          "labelAfterRetry": {
+            "mean": 0,
+            "min": 0,
+            "max": 0,
+            "n": 2
+          },
+          "labelFallback": {
+            "mean": 1,
+            "min": 1,
+            "max": 1,
+            "n": 2
+          },
+          "labelReplaced": {
+            "mean": 0,
+            "min": 0,
+            "max": 0,
+            "n": 2
+          },
+          "labelPassRateFirst": {
+            "mean": 0.5,
+            "min": 0.5,
+            "max": 0.5,
+            "n": 2
+          },
+          "labelPassRateAfterRetry": {
+            "mean": 0.5,
+            "min": 0.5,
+            "max": 0.5,
+            "n": 2
+          },
+          "labelGenerations": {
+            "mean": 3,
+            "min": 3,
+            "max": 3,
+            "n": 2
+          }
+        }
+      },
+      "runs": [
+        {
+          "seed": 42,
+          "totalMs": 8374,
+          "loadMs": 3889,
+          "stageMs": {
+            "embed": 374.4,
+            "reduce": 3,
+            "cluster": 3,
+            "extract": 160,
+            "label": 3897.7,
+            "project": 2.2
+          },
+          "downloadedBytes": 0,
+          "themes": 2,
+          "selected": {
+            "algorithm": "agglomerative",
+            "k": 2,
+            "silhouette": 0.141135
+          },
+          "merges": 0,
+          "silhouette": {
+            "kmeans": 0.111857,
+            "agglomerative": 0.141135
+          },
+          "bestK": {
+            "kmeans": 2,
+            "agglomerative": 2
+          },
+          "kAgreement": true,
+          "labels": {
+            "themes": 2,
+            "firstAttempt": 1,
+            "afterRetry": 0,
+            "fallback": 1,
+            "replaced": 0,
+            "keyphraseOnly": 0,
+            "passRateFirst": 0.5,
+            "passRateAfterRetry": 0.5,
+            "generations": 3
+          },
+          "labelDetail": [
+            {
+              "label": "Muffin and buns",
+              "source": "fallback",
+              "attempts": [
+                {
+                  "label": "Eat, cake, scotch, b",
+                  "pass": false,
+                  "relevance": 0.7473,
+                  "failed": [
+                    "vocabulary: no word from the notes"
+                  ]
+                },
+                {
+                  "label": "Key words: cake, scotch, b",
+                  "pass": false,
+                  "relevance": null,
+                  "failed": [
+                    "degeneracy: talks about the task"
+                  ]
+                }
+              ]
+            },
+            {
+              "label": "Bread pudding, lye bath",
+              "source": "generated",
+              "attempts": [
+                {
+                  "label": "Bread pudding, lye bath",
+                  "pass": true,
+                  "relevance": 0.7347,
+                  "failed": []
+                }
+              ]
+            }
+          ],
+          "ari": 0.2857142857142857,
+          "nmi": 0.5771596324111234,
+          "peakMemoryBytes": 1695425536,
+          "longTasksOver200": 0,
+          "longestTaskMs": 0,
+          "backend": "wasm"
+        },
+        {
+          "seed": 43,
+          "totalMs": 7938,
+          "loadMs": 4061,
+          "stageMs": {
+            "embed": 337.5,
+            "reduce": 3.1,
+            "cluster": 3.3,
+            "extract": 148.7,
+            "label": 3340.3,
+            "project": 3
+          },
+          "downloadedBytes": 0,
+          "themes": 2,
+          "selected": {
+            "algorithm": "kmeans",
+            "k": 2,
+            "silhouette": 0.142221
+          },
+          "merges": 0,
+          "silhouette": {
+            "kmeans": 0.142221,
+            "agglomerative": 0.141135
+          },
+          "bestK": {
+            "kmeans": 2,
+            "agglomerative": 2
+          },
+          "kAgreement": true,
+          "labels": {
+            "themes": 2,
+            "firstAttempt": 1,
+            "afterRetry": 0,
+            "fallback": 1,
+            "replaced": 0,
+            "keyphraseOnly": 0,
+            "passRateFirst": 0.5,
+            "passRateAfterRetry": 0.5,
+            "generations": 3
+          },
+          "labelDetail": [
+            {
+              "label": "Bbq, buns, honey",
+              "source": "generated",
+              "attempts": [
+                {
+                  "label": "Bbq, buns, honey",
+                  "pass": true,
+                  "relevance": 0.7631,
+                  "failed": []
+                }
+              ]
+            },
+            {
+              "label": "Cheesecake cracked and bread pudding",
+              "source": "fallback",
+              "attempts": [
+                {
+                  "label": "Chocolate croissant",
+                  "pass": false,
+                  "relevance": 0.6796,
+                  "failed": [
+                    "relevance"
+                  ]
+                },
+                {
+                  "label": "Cheesecakes",
+                  "pass": false,
+                  "relevance": null,
+                  "failed": [
+                    "degeneracy: too short"
+                  ]
+                }
+              ]
+            }
+          ],
+          "ari": 0.25396825396825395,
+          "nmi": 0.4787358769176763,
+          "peakMemoryBytes": 1674010624,
+          "longTasksOver200": 0,
+          "longestTaskMs": 0,
+          "backend": "wasm"
+        },
+        {
+          "seed": 44,
+          "totalMs": 8021,
+          "loadMs": 4138,
+          "stageMs": {
+            "embed": 360.9,
+            "reduce": 3.7,
+            "cluster": 3.7,
+            "extract": 148.8,
+            "label": 3321.9,
+            "project": 2.8
+          },
+          "downloadedBytes": 0,
+          "themes": 2,
+          "selected": {
+            "algorithm": "kmeans",
+            "k": 2,
+            "silhouette": 0.142221
+          },
+          "merges": 0,
+          "silhouette": {
+            "kmeans": 0.142221,
+            "agglomerative": 0.141135
+          },
+          "bestK": {
+            "kmeans": 2,
+            "agglomerative": 2
+          },
+          "kAgreement": true,
+          "labels": {
+            "themes": 2,
+            "firstAttempt": 1,
+            "afterRetry": 0,
+            "fallback": 1,
+            "replaced": 0,
+            "keyphraseOnly": 0,
+            "passRateFirst": 0.5,
+            "passRateAfterRetry": 0.5,
+            "generations": 3
+          },
+          "labelDetail": [
+            {
+              "label": "Bbq, buns, honey",
+              "source": "generated",
+              "attempts": [
+                {
+                  "label": "Bbq, buns, honey",
+                  "pass": true,
+                  "relevance": 0.7631,
+                  "failed": []
+                }
+              ]
+            },
+            {
+              "label": "Cheesecake cracked and bread pudding",
+              "source": "fallback",
+              "attempts": [
+                {
+                  "label": "Chocolate croissant",
+                  "pass": false,
+                  "relevance": 0.6796,
+                  "failed": [
+                    "relevance"
+                  ]
+                },
+                {
+                  "label": "Cheesecakes",
+                  "pass": false,
+                  "relevance": null,
+                  "failed": [
+                    "degeneracy: too short"
+                  ]
+                }
+              ]
+            }
+          ],
+          "ari": 0.25396825396825395,
+          "nmi": 0.4787358769176763,
+          "peakMemoryBytes": 1699364864,
+          "longTasksOver200": 0,
+          "longestTaskMs": 0,
+          "backend": "wasm"
+        },
+        {
+          "seed": 45,
+          "totalMs": 8021,
+          "loadMs": 4076,
+          "stageMs": {
+            "embed": 365.5,
+            "reduce": 3.5,
+            "cluster": 3.5,
+            "extract": 161.6,
+            "label": 3366.4,
+            "project": 4.1
+          },
+          "downloadedBytes": 0,
+          "themes": 2,
+          "selected": {
+            "algorithm": "kmeans",
+            "k": 2,
+            "silhouette": 0.142221
+          },
+          "merges": 0,
+          "silhouette": {
+            "kmeans": 0.142221,
+            "agglomerative": 0.141135
+          },
+          "bestK": {
+            "kmeans": 2,
+            "agglomerative": 2
+          },
+          "kAgreement": true,
+          "labels": {
+            "themes": 2,
+            "firstAttempt": 1,
+            "afterRetry": 0,
+            "fallback": 1,
+            "replaced": 0,
+            "keyphraseOnly": 0,
+            "passRateFirst": 0.5,
+            "passRateAfterRetry": 0.5,
+            "generations": 3
+          },
+          "labelDetail": [
+            {
+              "label": "Bbq, buns, honey",
+              "source": "generated",
+              "attempts": [
+                {
+                  "label": "Bbq, buns, honey",
+                  "pass": true,
+                  "relevance": 0.7631,
+                  "failed": []
+                }
+              ]
+            },
+            {
+              "label": "Cheesecake cracked and bread pudding",
+              "source": "fallback",
+              "attempts": [
+                {
+                  "label": "Chocolate croissant",
+                  "pass": false,
+                  "relevance": 0.6796,
+                  "failed": [
+                    "relevance"
+                  ]
+                },
+                {
+                  "label": "Cheesecakes",
+                  "pass": false,
+                  "relevance": null,
+                  "failed": [
+                    "degeneracy: too short"
+                  ]
+                }
+              ]
+            }
+          ],
+          "ari": 0.25396825396825395,
+          "nmi": 0.4787358769176763,
+          "peakMemoryBytes": 1687724032,
+          "longTasksOver200": 0,
+          "longestTaskMs": 0,
+          "backend": "wasm"
+        },
+        {
+          "seed": 46,
+          "totalMs": 7811,
+          "loadMs": 3915,
+          "stageMs": {
+            "embed": 349.5,
+            "reduce": 4.5,
+            "cluster": 3.8,
+            "extract": 148.6,
+            "label": 3322,
+            "project": 3.1
+          },
+          "downloadedBytes": 0,
+          "themes": 2,
+          "selected": {
+            "algorithm": "kmeans",
+            "k": 2,
+            "silhouette": 0.142221
+          },
+          "merges": 0,
+          "silhouette": {
+            "kmeans": 0.142221,
+            "agglomerative": 0.141135
+          },
+          "bestK": {
+            "kmeans": 2,
+            "agglomerative": 2
+          },
+          "kAgreement": true,
+          "labels": {
+            "themes": 2,
+            "firstAttempt": 1,
+            "afterRetry": 0,
+            "fallback": 1,
+            "replaced": 0,
+            "keyphraseOnly": 0,
+            "passRateFirst": 0.5,
+            "passRateAfterRetry": 0.5,
+            "generations": 3
+          },
+          "labelDetail": [
+            {
+              "label": "Bbq, buns, honey",
+              "source": "generated",
+              "attempts": [
+                {
+                  "label": "Bbq, buns, honey",
+                  "pass": true,
+                  "relevance": 0.7631,
+                  "failed": []
+                }
+              ]
+            },
+            {
+              "label": "Cheesecake cracked and bread pudding",
+              "source": "fallback",
+              "attempts": [
+                {
+                  "label": "Chocolate croissant",
+                  "pass": false,
+                  "relevance": 0.6796,
+                  "failed": [
+                    "relevance"
+                  ]
+                },
+                {
+                  "label": "Cheesecakes",
+                  "pass": false,
+                  "relevance": null,
+                  "failed": [
+                    "degeneracy: too short"
+                  ]
+                }
+              ]
+            }
+          ],
+          "ari": 0.25396825396825395,
+          "nmi": 0.4787358769176763,
+          "peakMemoryBytes": 1687339008,
+          "longTasksOver200": 0,
+          "longestTaskMs": 0,
+          "backend": "wasm"
+        }
+      ],
+      "summary": {
+        "totalMs": {
+          "mean": 8033,
+          "min": 7811,
+          "max": 8374,
+          "n": 5
+        },
+        "loadMs": {
+          "mean": 4015.8,
+          "min": 3889,
+          "max": 4138,
+          "n": 5
+        },
+        "stageMs": {
+          "embed": {
+            "mean": 357.56,
+            "min": 337.5,
+            "max": 374.4,
+            "n": 5
+          },
+          "reduce": {
+            "mean": 3.56,
+            "min": 3,
+            "max": 4.5,
+            "n": 5
+          },
+          "cluster": {
+            "mean": 3.46,
+            "min": 3,
+            "max": 3.8,
+            "n": 5
+          },
+          "extract": {
+            "mean": 153.54000000000002,
+            "min": 148.6,
+            "max": 161.6,
+            "n": 5
+          },
+          "label": {
+            "mean": 3449.66,
+            "min": 3321.9,
+            "max": 3897.7,
+            "n": 5
+          },
+          "project": {
+            "mean": 3.04,
+            "min": 2.2,
+            "max": 4.1,
+            "n": 5
+          }
+        },
+        "downloadedBytes": {
+          "mean": 0,
+          "min": 0,
+          "max": 0,
+          "n": 5
+        },
+        "themes": {
+          "mean": 2,
+          "min": 2,
+          "max": 2,
+          "n": 5
+        },
+        "merges": {
+          "mean": 0,
+          "min": 0,
+          "max": 0,
+          "n": 5
+        },
+        "silhouetteKmeans": {
+          "mean": 0.13614819999999997,
+          "min": 0.111857,
+          "max": 0.142221,
+          "n": 5
+        },
+        "silhouetteAgglomerative": {
+          "mean": 0.141135,
+          "min": 0.141135,
+          "max": 0.141135,
+          "n": 5
+        },
+        "bestKKmeans": {
+          "mean": 2,
+          "min": 2,
+          "max": 2,
+          "n": 5
+        },
+        "bestKAgglomerative": {
+          "mean": 2,
+          "min": 2,
+          "max": 2,
+          "n": 5
+        },
+        "kAgreementShare": {
+          "mean": 1,
+          "min": 1,
+          "max": 1,
+          "n": 5
+        },
+        "ari": {
+          "mean": 0.2603174603174603,
+          "min": 0.25396825396825395,
+          "max": 0.2857142857142857,
+          "n": 5
+        },
+        "nmi": {
+          "mean": 0.4984206280163656,
+          "min": 0.4787358769176763,
+          "max": 0.5771596324111234,
+          "n": 5
+        },
+        "peakMemoryBytes": {
+          "mean": 1688772812.8,
+          "min": 1674010624,
+          "max": 1699364864,
+          "n": 5
+        },
+        "longTasksOver200": {
+          "mean": 0,
+          "min": 0,
+          "max": 0,
+          "n": 5
+        },
+        "labelFirstAttempt": {
+          "mean": 1,
+          "min": 1,
+          "max": 1,
+          "n": 5
+        },
+        "labelAfterRetry": {
+          "mean": 0,
+          "min": 0,
+          "max": 0,
+          "n": 5
+        },
+        "labelFallback": {
+          "mean": 1,
+          "min": 1,
+          "max": 1,
+          "n": 5
+        },
+        "labelReplaced": {
+          "mean": 0,
+          "min": 0,
+          "max": 0,
+          "n": 5
+        },
+        "labelPassRateFirst": {
+          "mean": 0.5,
+          "min": 0.5,
+          "max": 0.5,
+          "n": 5
+        },
+        "labelPassRateAfterRetry": {
+          "mean": 0.5,
+          "min": 0.5,
+          "max": 0.5,
+          "n": 5
+        },
+        "labelGenerations": {
+          "mean": 3,
+          "min": 3,
+          "max": 3,
+          "n": 5
+        }
+      },
+      "worstAriWindow": {
+        "mean": 0.25396825396825395,
+        "runs": [
+          2,
+          4
+        ]
+      },
+      "ui": {
+        "blocks": [],
+        "inputBlockMs": 0,
+        "totalMs": 9108,
+        "peakMemoryBytes": 1704584192,
+        "longTasksOver200": 0,
+        "longestTaskMs": 0
+      }
+    },
+    "stress": {
+      "notes": 180,
+      "trueThemes": 15,
+      "cold": {
+        "runs": [
+          {
+            "seed": 42,
+            "totalMs": 66254,
+            "loadMs": 44042,
+            "stageMs": {
+              "embed": 2700.5,
+              "reduce": 118.2,
+              "cluster": 522.6,
+              "extract": 869.2,
+              "label": 17759.2,
+              "project": 96.7
+            },
+            "downloadedBytes": 336119389,
+            "themes": 12,
+            "selected": {
+              "algorithm": "kmeans",
+              "k": 12,
+              "silhouette": 0.190557
+            },
+            "merges": 0,
+            "silhouette": {
+              "kmeans": 0.190557,
+              "agglomerative": null
+            },
+            "bestK": {
+              "kmeans": 12,
+              "agglomerative": null
+            },
+            "kAgreement": null,
+            "labels": {
+              "themes": 12,
+              "firstAttempt": 7,
+              "afterRetry": 2,
+              "fallback": 3,
+              "replaced": 0,
+              "keyphraseOnly": 0,
+              "passRateFirst": 0.5833333333333334,
+              "passRateAfterRetry": 0.75,
+              "generations": 17
+            },
+            "labelDetail": [
+              {
+                "label": "Berry tarts, sugar, cookies",
+                "source": "generated",
+                "attempts": [
+                  {
+                    "label": "Berry tarts, sugar, cookies",
+                    "pass": true,
+                    "relevance": 0.8435,
+                    "failed": []
+                  }
+                ]
+              },
+              {
+                "label": "Cake, donuts, oven",
+                "source": "generated",
+                "attempts": [
+                  {
+                    "label": "Cake, donuts, oven",
+                    "pass": true,
+                    "relevance": 0.751,
+                    "failed": []
+                  }
+                ]
+              },
+              {
+                "label": "Lovely and nice",
+                "source": "fallback",
+                "attempts": [
+                  {
+                    "label": "Welcome, welcome, welcome",
+                    "pass": false,
+                    "relevance": null,
+                    "failed": [
+                      "degeneracy: repeated word"
+                    ]
+                  },
+                  {
+                    "label": "Friendliness",
+                    "pass": false,
+                    "relevance": null,
+                    "failed": [
+                      "degeneracy: too short"
+                    ]
+                  }
+                ]
+              },
+              {
+                "label": "Cake, dessert, request",
+                "source": "generated",
+                "attempts": [
+                  {
+                    "label": "Cake, dessert, request",
+                    "pass": true,
+                    "relevance": 0.8636,
+                    "failed": []
+                  }
+                ]
+              },
+              {
+                "label": "Sourdough, cost, specialty",
+                "source": "generated",
+                "attempts": [
+                  {
+                    "label": "Sourdough, cost, specialty",
+                    "pass": true,
+                    "relevance": 0.7954,
+                    "failed": []
+                  }
+                ]
+              },
+              {
+                "label": "Waited 15 min for a latte",
+                "source": "generated-retry",
+                "attempts": [
+                  {
+                    "label": "Wait for a table on sunday was half an hour",
+                    "pass": false,
+                    "relevance": null,
+                    "failed": [
+                      "degeneracy: too long"
+                    ]
+                  },
+                  {
+                    "label": "Waited 15 min for a latte",
+                    "pass": true,
+                    "relevance": 0.8414,
+                    "failed": []
+                  }
+                ]
+              },
+              {
+                "label": "Iced drink got a bad order",
+                "source": "generated",
+                "attempts": [
+                  {
+                    "label": "Iced drink got a bad order",
+                    "pass": true,
+                    "relevance": 0.8481,
+                    "failed": []
+                  }
+                ]
+              },
+              {
+                "label": "Enough outlets and clients building",
+                "source": "fallback",
+                "attempts": [
+                  {
+                    "label": "Tables always sticky, budget is tight, need smaller ones",
+                    "pass": false,
+                    "relevance": null,
+                    "failed": [
+                      "degeneracy: too long"
+                    ]
+                  },
+                  {
+                    "label": "Key words: ad hoc",
+                    "pass": false,
+                    "relevance": null,
+                    "failed": [
+                      "degeneracy: talks about the task"
+                    ]
+                  }
+                ]
+              },
+              {
+                "label": "Apk, pay, balance",
+                "source": "generated",
+                "attempts": [
+                  {
+                    "label": "Apk, pay, balance",
+                    "pass": true,
+                    "relevance": 0.7766,
+                    "failed": []
+                  }
+                ]
+              },
+              {
+                "label": "Breakfast meeting",
+                "source": "generated-retry",
+                "attempts": [
+                  {
+                    "label": "Staff were rude when i asked for oat milk",
+                    "pass": false,
+                    "relevance": null,
+                    "failed": [
+                      "degeneracy: too long"
+                    ]
+                  },
+                  {
+                    "label": "Breakfast meeting",
+                    "pass": true,
+                    "relevance": 0.7424,
+                    "failed": []
+                  }
+                ]
+              },
+              {
+                "label": "Lunch boxes, sandwiches, gluten free",
+                "source": "generated",
+                "attempts": [
+                  {
+                    "label": "Lunch boxes, sandwiches, gluten free",
+                    "pass": true,
+                    "relevance": 0.8205,
+                    "failed": []
+                  }
+                ]
+              },
+              {
+                "label": "Orders and delivery",
+                "source": "fallback",
+                "attempts": [
+                  {
+                    "label": "Recurring weekly orders",
+                    "pass": false,
+                    "relevance": null,
+                    "failed": [
+                      "degeneracy: copies the prompt"
+                    ]
+                  },
+                  {
+                    "label": "Orders",
+                    "pass": false,
+                    "relevance": null,
+                    "failed": [
+                      "degeneracy: too short"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "ari": 0.3792206986732547,
+            "nmi": 0.5995136212082287,
+            "peakMemoryBytes": 1484152832,
+            "longTasksOver200": 0,
+            "longestTaskMs": 0,
+            "backend": "wasm"
+          },
+          {
+            "seed": 42,
+            "totalMs": 63768,
+            "loadMs": 41584,
+            "stageMs": {
+              "embed": 2746.9,
+              "reduce": 145.3,
+              "cluster": 494.1,
+              "extract": 855.8,
+              "label": 17713.6,
+              "project": 83.8
+            },
+            "downloadedBytes": 336119389,
+            "themes": 12,
+            "selected": {
+              "algorithm": "kmeans",
+              "k": 12,
+              "silhouette": 0.190557
+            },
+            "merges": 0,
+            "silhouette": {
+              "kmeans": 0.190557,
+              "agglomerative": null
+            },
+            "bestK": {
+              "kmeans": 12,
+              "agglomerative": null
+            },
+            "kAgreement": null,
+            "labels": {
+              "themes": 12,
+              "firstAttempt": 7,
+              "afterRetry": 2,
+              "fallback": 3,
+              "replaced": 0,
+              "keyphraseOnly": 0,
+              "passRateFirst": 0.5833333333333334,
+              "passRateAfterRetry": 0.75,
+              "generations": 17
+            },
+            "labelDetail": [
+              {
+                "label": "Berry tarts, sugar, cookies",
+                "source": "generated",
+                "attempts": [
+                  {
+                    "label": "Berry tarts, sugar, cookies",
+                    "pass": true,
+                    "relevance": 0.8435,
+                    "failed": []
+                  }
+                ]
+              },
+              {
+                "label": "Cake, donuts, oven",
+                "source": "generated",
+                "attempts": [
+                  {
+                    "label": "Cake, donuts, oven",
+                    "pass": true,
+                    "relevance": 0.751,
+                    "failed": []
+                  }
+                ]
+              },
+              {
+                "label": "Lovely and nice",
+                "source": "fallback",
+                "attempts": [
+                  {
+                    "label": "Welcome, welcome, welcome",
+                    "pass": false,
+                    "relevance": null,
+                    "failed": [
+                      "degeneracy: repeated word"
+                    ]
+                  },
+                  {
+                    "label": "Friendliness",
+                    "pass": false,
+                    "relevance": null,
+                    "failed": [
+                      "degeneracy: too short"
+                    ]
+                  }
+                ]
+              },
+              {
+                "label": "Cake, dessert, request",
+                "source": "generated",
+                "attempts": [
+                  {
+                    "label": "Cake, dessert, request",
+                    "pass": true,
+                    "relevance": 0.8636,
+                    "failed": []
+                  }
+                ]
+              },
+              {
+                "label": "Sourdough, cost, specialty",
+                "source": "generated",
+                "attempts": [
+                  {
+                    "label": "Sourdough, cost, specialty",
+                    "pass": true,
+                    "relevance": 0.7954,
+                    "failed": []
+                  }
+                ]
+              },
+              {
+                "label": "Waited 15 min for a latte",
+                "source": "generated-retry",
+                "attempts": [
+                  {
+                    "label": "Wait for a table on sunday was half an hour",
+                    "pass": false,
+                    "relevance": null,
+                    "failed": [
+                      "degeneracy: too long"
+                    ]
+                  },
+                  {
+                    "label": "Waited 15 min for a latte",
+                    "pass": true,
+                    "relevance": 0.8414,
+                    "failed": []
+                  }
+                ]
+              },
+              {
+                "label": "Iced drink got a bad order",
+                "source": "generated",
+                "attempts": [
+                  {
+                    "label": "Iced drink got a bad order",
+                    "pass": true,
+                    "relevance": 0.8481,
+                    "failed": []
+                  }
+                ]
+              },
+              {
+                "label": "Enough outlets and clients building",
+                "source": "fallback",
+                "attempts": [
+                  {
+                    "label": "Tables always sticky, budget is tight, need smaller ones",
+                    "pass": false,
+                    "relevance": null,
+                    "failed": [
+                      "degeneracy: too long"
+                    ]
+                  },
+                  {
+                    "label": "Key words: ad hoc",
+                    "pass": false,
+                    "relevance": null,
+                    "failed": [
+                      "degeneracy: talks about the task"
+                    ]
+                  }
+                ]
+              },
+              {
+                "label": "Apk, pay, balance",
+                "source": "generated",
+                "attempts": [
+                  {
+                    "label": "Apk, pay, balance",
+                    "pass": true,
+                    "relevance": 0.7766,
+                    "failed": []
+                  }
+                ]
+              },
+              {
+                "label": "Breakfast meeting",
+                "source": "generated-retry",
+                "attempts": [
+                  {
+                    "label": "Staff were rude when i asked for oat milk",
+                    "pass": false,
+                    "relevance": null,
+                    "failed": [
+                      "degeneracy: too long"
+                    ]
+                  },
+                  {
+                    "label": "Breakfast meeting",
+                    "pass": true,
+                    "relevance": 0.7424,
+                    "failed": []
+                  }
+                ]
+              },
+              {
+                "label": "Lunch boxes, sandwiches, gluten free",
+                "source": "generated",
+                "attempts": [
+                  {
+                    "label": "Lunch boxes, sandwiches, gluten free",
+                    "pass": true,
+                    "relevance": 0.8205,
+                    "failed": []
+                  }
+                ]
+              },
+              {
+                "label": "Orders and delivery",
+                "source": "fallback",
+                "attempts": [
+                  {
+                    "label": "Recurring weekly orders",
+                    "pass": false,
+                    "relevance": null,
+                    "failed": [
+                      "degeneracy: copies the prompt"
+                    ]
+                  },
+                  {
+                    "label": "Orders",
+                    "pass": false,
+                    "relevance": null,
+                    "failed": [
+                      "degeneracy: too short"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "ari": 0.3792206986732547,
+            "nmi": 0.5995136212082287,
+            "peakMemoryBytes": 1489879040,
+            "longTasksOver200": 0,
+            "longestTaskMs": 0,
+            "backend": "wasm"
+          }
+        ],
+        "summary": {
+          "totalMs": {
+            "mean": 65011,
+            "min": 63768,
+            "max": 66254,
+            "n": 2
+          },
+          "loadMs": {
+            "mean": 42813,
+            "min": 41584,
+            "max": 44042,
+            "n": 2
+          },
+          "stageMs": {
+            "embed": {
+              "mean": 2723.7,
+              "min": 2700.5,
+              "max": 2746.9,
+              "n": 2
+            },
+            "reduce": {
+              "mean": 131.75,
+              "min": 118.2,
+              "max": 145.3,
+              "n": 2
+            },
+            "cluster": {
+              "mean": 508.35,
+              "min": 494.1,
+              "max": 522.6,
+              "n": 2
+            },
+            "extract": {
+              "mean": 862.5,
+              "min": 855.8,
+              "max": 869.2,
+              "n": 2
+            },
+            "label": {
+              "mean": 17736.4,
+              "min": 17713.6,
+              "max": 17759.2,
+              "n": 2
+            },
+            "project": {
+              "mean": 90.25,
+              "min": 83.8,
+              "max": 96.7,
+              "n": 2
+            }
+          },
+          "downloadedBytes": {
+            "mean": 336119389,
+            "min": 336119389,
+            "max": 336119389,
+            "n": 2
+          },
+          "themes": {
+            "mean": 12,
+            "min": 12,
+            "max": 12,
+            "n": 2
+          },
+          "merges": {
+            "mean": 0,
+            "min": 0,
+            "max": 0,
+            "n": 2
+          },
+          "silhouetteKmeans": {
+            "mean": 0.190557,
+            "min": 0.190557,
+            "max": 0.190557,
+            "n": 2
+          },
+          "silhouetteAgglomerative": {
+            "mean": null,
+            "min": null,
+            "max": null,
+            "n": 0
+          },
+          "bestKKmeans": {
+            "mean": 12,
+            "min": 12,
+            "max": 12,
+            "n": 2
+          },
+          "bestKAgglomerative": {
+            "mean": null,
+            "min": null,
+            "max": null,
+            "n": 0
+          },
+          "kAgreementShare": {
+            "mean": null,
+            "min": null,
+            "max": null,
+            "n": 0
+          },
+          "ari": {
+            "mean": 0.3792206986732547,
+            "min": 0.3792206986732547,
+            "max": 0.3792206986732547,
+            "n": 2
+          },
+          "nmi": {
+            "mean": 0.5995136212082287,
+            "min": 0.5995136212082287,
+            "max": 0.5995136212082287,
+            "n": 2
+          },
+          "peakMemoryBytes": {
+            "mean": 1487015936,
+            "min": 1484152832,
+            "max": 1489879040,
+            "n": 2
+          },
+          "longTasksOver200": {
+            "mean": 0,
+            "min": 0,
+            "max": 0,
+            "n": 2
+          },
+          "labelFirstAttempt": {
+            "mean": 7,
+            "min": 7,
+            "max": 7,
+            "n": 2
+          },
+          "labelAfterRetry": {
+            "mean": 2,
+            "min": 2,
+            "max": 2,
+            "n": 2
+          },
+          "labelFallback": {
+            "mean": 3,
+            "min": 3,
+            "max": 3,
+            "n": 2
+          },
+          "labelReplaced": {
+            "mean": 0,
+            "min": 0,
+            "max": 0,
+            "n": 2
+          },
+          "labelPassRateFirst": {
+            "mean": 0.5833333333333334,
+            "min": 0.5833333333333334,
+            "max": 0.5833333333333334,
+            "n": 2
+          },
+          "labelPassRateAfterRetry": {
+            "mean": 0.75,
+            "min": 0.75,
+            "max": 0.75,
+            "n": 2
+          },
+          "labelGenerations": {
+            "mean": 17,
+            "min": 17,
+            "max": 17,
+            "n": 2
+          }
+        }
+      },
+      "runs": [
+        {
+          "seed": 42,
+          "totalMs": 26403,
+          "loadMs": 4001,
+          "stageMs": {
+            "embed": 2727.9,
+            "reduce": 147.4,
+            "cluster": 501.3,
+            "extract": 965.8,
+            "label": 17927.8,
+            "project": 63.9
+          },
+          "downloadedBytes": 0,
+          "themes": 12,
+          "selected": {
+            "algorithm": "kmeans",
+            "k": 12,
+            "silhouette": 0.190557
+          },
+          "merges": 0,
+          "silhouette": {
+            "kmeans": 0.190557,
+            "agglomerative": null
+          },
+          "bestK": {
+            "kmeans": 12,
+            "agglomerative": null
+          },
+          "kAgreement": null,
+          "labels": {
+            "themes": 12,
+            "firstAttempt": 7,
+            "afterRetry": 2,
+            "fallback": 3,
+            "replaced": 0,
+            "keyphraseOnly": 0,
+            "passRateFirst": 0.5833333333333334,
+            "passRateAfterRetry": 0.75,
+            "generations": 17
+          },
+          "labelDetail": [
+            {
+              "label": "Berry tarts, sugar, cookies",
+              "source": "generated",
+              "attempts": [
+                {
+                  "label": "Berry tarts, sugar, cookies",
+                  "pass": true,
+                  "relevance": 0.8435,
+                  "failed": []
+                }
+              ]
+            },
+            {
+              "label": "Cake, donuts, oven",
+              "source": "generated",
+              "attempts": [
+                {
+                  "label": "Cake, donuts, oven",
+                  "pass": true,
+                  "relevance": 0.751,
+                  "failed": []
+                }
+              ]
+            },
+            {
+              "label": "Lovely and nice",
+              "source": "fallback",
+              "attempts": [
+                {
+                  "label": "Welcome, welcome, welcome",
+                  "pass": false,
+                  "relevance": null,
+                  "failed": [
+                    "degeneracy: repeated word"
+                  ]
+                },
+                {
+                  "label": "Friendliness",
+                  "pass": false,
+                  "relevance": null,
+                  "failed": [
+                    "degeneracy: too short"
+                  ]
+                }
+              ]
+            },
+            {
+              "label": "Cake, dessert, request",
+              "source": "generated",
+              "attempts": [
+                {
+                  "label": "Cake, dessert, request",
+                  "pass": true,
+                  "relevance": 0.8636,
+                  "failed": []
+                }
+              ]
+            },
+            {
+              "label": "Sourdough, cost, specialty",
+              "source": "generated",
+              "attempts": [
+                {
+                  "label": "Sourdough, cost, specialty",
+                  "pass": true,
+                  "relevance": 0.7954,
+                  "failed": []
+                }
+              ]
+            },
+            {
+              "label": "Waited 15 min for a latte",
+              "source": "generated-retry",
+              "attempts": [
+                {
+                  "label": "Wait for a table on sunday was half an hour",
+                  "pass": false,
+                  "relevance": null,
+                  "failed": [
+                    "degeneracy: too long"
+                  ]
+                },
+                {
+                  "label": "Waited 15 min for a latte",
+                  "pass": true,
+                  "relevance": 0.8414,
+                  "failed": []
+                }
+              ]
+            },
+            {
+              "label": "Iced drink got a bad order",
+              "source": "generated",
+              "attempts": [
+                {
+                  "label": "Iced drink got a bad order",
+                  "pass": true,
+                  "relevance": 0.8481,
+                  "failed": []
+                }
+              ]
+            },
+            {
+              "label": "Enough outlets and clients building",
+              "source": "fallback",
+              "attempts": [
+                {
+                  "label": "Tables always sticky, budget is tight, need smaller ones",
+                  "pass": false,
+                  "relevance": null,
+                  "failed": [
+                    "degeneracy: too long"
+                  ]
+                },
+                {
+                  "label": "Key words: ad hoc",
+                  "pass": false,
+                  "relevance": null,
+                  "failed": [
+                    "degeneracy: talks about the task"
+                  ]
+                }
+              ]
+            },
+            {
+              "label": "Apk, pay, balance",
+              "source": "generated",
+              "attempts": [
+                {
+                  "label": "Apk, pay, balance",
+                  "pass": true,
+                  "relevance": 0.7766,
+                  "failed": []
+                }
+              ]
+            },
+            {
+              "label": "Breakfast meeting",
+              "source": "generated-retry",
+              "attempts": [
+                {
+                  "label": "Staff were rude when i asked for oat milk",
+                  "pass": false,
+                  "relevance": null,
+                  "failed": [
+                    "degeneracy: too long"
+                  ]
+                },
+                {
+                  "label": "Breakfast meeting",
+                  "pass": true,
+                  "relevance": 0.7424,
+                  "failed": []
+                }
+              ]
+            },
+            {
+              "label": "Lunch boxes, sandwiches, gluten free",
+              "source": "generated",
+              "attempts": [
+                {
+                  "label": "Lunch boxes, sandwiches, gluten free",
+                  "pass": true,
+                  "relevance": 0.8205,
+                  "failed": []
+                }
+              ]
+            },
+            {
+              "label": "Orders and delivery",
+              "source": "fallback",
+              "attempts": [
+                {
+                  "label": "Recurring weekly orders",
+                  "pass": false,
+                  "relevance": null,
+                  "failed": [
+                    "degeneracy: copies the prompt"
+                  ]
+                },
+                {
+                  "label": "Orders",
+                  "pass": false,
+                  "relevance": null,
+                  "failed": [
+                    "degeneracy: too short"
+                  ]
+                }
+              ]
+            }
+          ],
+          "ari": 0.3792206986732547,
+          "nmi": 0.5995136212082287,
+          "peakMemoryBytes": 1683869696,
+          "longTasksOver200": 0,
+          "longestTaskMs": 0,
+          "backend": "wasm"
+        },
+        {
+          "seed": 43,
+          "totalMs": 24091,
+          "loadMs": 3994,
+          "stageMs": {
+            "embed": 2828.3,
+            "reduce": 134.5,
+            "cluster": 416.3,
+            "extract": 792.5,
+            "label": 15793.2,
+            "project": 79.5
+          },
+          "downloadedBytes": 0,
+          "themes": 11,
+          "selected": {
+            "algorithm": "kmeans",
+            "k": 11,
+            "silhouette": 0.184399
+          },
+          "merges": 0,
+          "silhouette": {
+            "kmeans": 0.184399,
+            "agglomerative": null
+          },
+          "bestK": {
+            "kmeans": 11,
+            "agglomerative": null
+          },
+          "kAgreement": null,
+          "labels": {
+            "themes": 11,
+            "firstAttempt": 7,
+            "afterRetry": 0,
+            "fallback": 4,
+            "replaced": 0,
+            "keyphraseOnly": 0,
+            "passRateFirst": 0.6363636363636364,
+            "passRateAfterRetry": 0.6363636363636364,
+            "generations": 15
+          },
+          "labelDetail": [
+            {
+              "label": "Sugar, cake, cookie",
+              "source": "generated",
+              "attempts": [
+                {
+                  "label": "Sugar, cake, cookie",
+                  "pass": true,
+                  "relevance": 0.8302,
+                  "failed": []
+                }
+              ]
+            },
+            {
+              "label": "Wrinkly, melted, oven",
+              "source": "generated",
+              "attempts": [
+                {
+                  "label": "Wrinkly, melted, oven",
+                  "pass": true,
+                  "relevance": 0.8474,
+                  "failed": []
+                }
+              ]
+            },
+            {
+              "label": "I like the patio",
+              "source": "generated",
+              "attempts": [
+                {
+                  "label": "I like the patio",
+                  "pass": true,
+                  "relevance": 0.792,
+                  "failed": []
+                }
+              ]
+            },
+            {
+              "label": "Sourdough, cost, croissants",
+              "source": "generated",
+              "attempts": [
+                {
+                  "label": "Sourdough, cost, croissants",
+                  "pass": true,
+                  "relevance": 0.8157,
+                  "failed": []
+                }
+              ]
+            },
+            {
+              "label": "Long and wait",
+              "source": "fallback",
+              "attempts": [
+                {
+                  "label": "Wait time for a table on sunday was half",
+                  "pass": false,
+                  "relevance": null,
+                  "failed": [
+                    "degeneracy: too long"
+                  ]
+                },
+                {
+                  "label": "To 5 words, 1 to 5 words, 1",
+                  "pass": false,
+                  "relevance": 0.6186,
+                  "failed": [
+                    "relevance",
+                    "vocabulary: no word from the notes"
+                  ]
+                }
+              ]
+            },
+            {
+              "label": "Oat milk, drink, order",
+              "source": "generated",
+              "attempts": [
+                {
+                  "label": "Oat milk, drink, order",
+                  "pass": true,
+                  "relevance": 0.77,
+                  "failed": []
+                }
+              ]
+            },
+            {
+              "label": "App and pay",
+              "source": "fallback",
+              "attempts": [
+                {
+                  "label": "Adobe adobe a",
+                  "pass": false,
+                  "relevance": 0.5865,
+                  "failed": [
+                    "relevance",
+                    "vocabulary: no word from the notes"
+                  ]
+                },
+                {
+                  "label": "Key words: pay, card",
+                  "pass": false,
+                  "relevance": null,
+                  "failed": [
+                    "degeneracy: talks about the task"
+                  ]
+                }
+              ]
+            },
+            {
+              "label": "Order, cake, order",
+              "source": "generated",
+              "attempts": [
+                {
+                  "label": "Order, cake, order",
+                  "pass": true,
+                  "relevance": 0.8276,
+                  "failed": []
+                }
+              ]
+            },
+            {
+              "label": "Lunch boxes for corporate lunch",
+              "source": "generated",
+              "attempts": [
+                {
+                  "label": "Lunch boxes for corporate lunch",
+                  "pass": true,
+                  "relevance": 0.7996,
+                  "failed": []
+                }
+              ]
+            },
+            {
+              "label": "Client and guests",
+              "source": "fallback",
+              "attempts": [
+                {
+                  "label": "Client, guests, already booked",
+                  "pass": false,
+                  "relevance": null,
+                  "failed": [
+                    "degeneracy: copies the prompt"
+                  ]
+                },
+                {
+                  "label": "Key words: catering, client, guest",
+                  "pass": false,
+                  "relevance": null,
+                  "failed": [
+                    "degeneracy: talks about the task"
+                  ]
+                }
+              ]
+            },
+            {
+              "label": "Orders and delivery",
+              "source": "fallback",
+              "attempts": [
+                {
+                  "label": "Recurring weekly orders",
+                  "pass": false,
+                  "relevance": null,
+                  "failed": [
+                    "degeneracy: copies the prompt"
+                  ]
+                },
+                {
+                  "label": "Orders",
+                  "pass": false,
+                  "relevance": null,
+                  "failed": [
+                    "degeneracy: too short"
+                  ]
+                }
+              ]
+            }
+          ],
+          "ari": 0.3673474321410268,
+          "nmi": 0.6110011711740535,
+          "peakMemoryBytes": 1685860352,
+          "longTasksOver200": 0,
+          "longestTaskMs": 0,
+          "backend": "wasm"
+        },
+        {
+          "seed": 44,
+          "totalMs": 23999,
+          "loadMs": 3959,
+          "stageMs": {
+            "embed": 2783.3,
+            "reduce": 143.6,
+            "cluster": 443.1,
+            "extract": 798.5,
+            "label": 15740.8,
+            "project": 88
+          },
+          "downloadedBytes": 0,
+          "themes": 11,
+          "selected": {
+            "algorithm": "kmeans",
+            "k": 11,
+            "silhouette": 0.184745
+          },
+          "merges": 0,
+          "silhouette": {
+            "kmeans": 0.184745,
+            "agglomerative": null
+          },
+          "bestK": {
+            "kmeans": 11,
+            "agglomerative": null
+          },
+          "kAgreement": null,
+          "labels": {
+            "themes": 11,
+            "firstAttempt": 8,
+            "afterRetry": 0,
+            "fallback": 3,
+            "replaced": 0,
+            "keyphraseOnly": 0,
+            "passRateFirst": 0.7272727272727273,
+            "passRateAfterRetry": 0.7272727272727273,
+            "generations": 14
+          },
+          "labelDetail": [
+            {
+              "label": "Sugar and cookie",
+              "source": "fallback",
+              "attempts": [
+                {
+                  "label": "Chocolate rye cookie, test w/ less sugar",
+                  "pass": false,
+                  "relevance": null,
+                  "failed": [
+                    "degeneracy: copies the prompt"
+                  ]
+                },
+                {
+                  "label": "Key words: sugar, cookies, olive oil",
+                  "pass": false,
+                  "relevance": null,
+                  "failed": [
+                    "degeneracy: talks about the task"
+                  ]
+                }
+              ]
+            },
+            {
+              "label": "Wrinkly, melted, oven",
+              "source": "generated",
+              "attempts": [
+                {
+                  "label": "Wrinkly, melted, oven",
+                  "pass": true,
+                  "relevance": 0.8499,
+                  "failed": []
+                }
+              ]
+            },
+            {
+              "label": "Pastries, muffins",
+              "source": "generated",
+              "attempts": [
+                {
+                  "label": "Pastries, muffins",
+                  "pass": true,
+                  "relevance": 0.8338,
+                  "failed": []
+                }
+              ]
+            },
+            {
+              "label": "Cake, carrot, cake, strawberry, shortcake",
+              "source": "generated",
+              "attempts": [
+                {
+                  "label": "Cake, carrot, cake, strawberry, shortcake",
+                  "pass": true,
+                  "relevance": 0.8452,
+                  "failed": []
+                }
+              ]
+            },
+            {
+              "label": "Sourdough cost more than regular",
+              "source": "generated",
+              "attempts": [
+                {
+                  "label": "Sourdough cost more than regular",
+                  "pass": true,
+                  "relevance": 0.8605,
+                  "failed": []
+                }
+              ]
+            },
+            {
+              "label": "Wait hour",
+              "source": "generated",
+              "attempts": [
+                {
+                  "label": "Wait hour",
+                  "pass": true,
+                  "relevance": 0.7855,
+                  "failed": []
+                }
+              ]
+            },
+            {
+              "label": "Order and drink",
+              "source": "fallback",
+              "attempts": [
+                {
+                  "label": "Got a hot drink when i ordered it iced",
+                  "pass": false,
+                  "relevance": null,
+                  "failed": [
+                    "degeneracy: too long"
+                  ]
+                },
+                {
+                  "label": "Key words: order, drink, oat milk",
+                  "pass": false,
+                  "relevance": null,
+                  "failed": [
+                    "degeneracy: talks about the task"
+                  ]
+                }
+              ]
+            },
+            {
+              "label": "Pay and app",
+              "source": "fallback",
+              "attempts": [
+                {
+                  "label": "Adobe adobe pay",
+                  "pass": false,
+                  "relevance": 0.6364,
+                  "failed": [
+                    "relevance"
+                  ]
+                },
+                {
+                  "label": "Key words: cashier, payment, app",
+                  "pass": false,
+                  "relevance": null,
+                  "failed": [
+                    "degeneracy: talks about the task"
+                  ]
+                }
+              ]
+            },
+            {
+              "label": "Order, gluten free, lunch",
+              "source": "generated",
+              "attempts": [
+                {
+                  "label": "Order, gluten free, lunch",
+                  "pass": true,
+                  "relevance": 0.8481,
+                  "failed": []
+                }
+              ]
+            },
+            {
+              "label": "Nice, welcome, nice",
+              "source": "generated",
+              "attempts": [
+                {
+                  "label": "Nice, welcome, nice",
+                  "pass": true,
+                  "relevance": 0.7893,
+                  "failed": []
+                }
+              ]
+            },
+            {
+              "label": "Recurring orders, minimum orders",
+              "source": "generated",
+              "attempts": [
+                {
+                  "label": "Recurring orders, minimum orders",
+                  "pass": true,
+                  "relevance": 0.8337,
+                  "failed": []
+                }
+              ]
+            }
+          ],
+          "ari": 0.32773797489836126,
+          "nmi": 0.5741777453173859,
+          "peakMemoryBytes": 1609318400,
+          "longTasksOver200": 0,
+          "longestTaskMs": 0,
+          "backend": "wasm"
+        },
+        {
+          "seed": 45,
+          "totalMs": 27541,
+          "loadMs": 3959,
+          "stageMs": {
+            "embed": 2701.9,
+            "reduce": 140.7,
+            "cluster": 405.6,
+            "extract": 871.5,
+            "label": 19329.2,
+            "project": 80.6
+          },
+          "downloadedBytes": 0,
+          "themes": 12,
+          "selected": {
+            "algorithm": "kmeans",
+            "k": 12,
+            "silhouette": 0.197143
+          },
+          "merges": 0,
+          "silhouette": {
+            "kmeans": 0.197143,
+            "agglomerative": null
+          },
+          "bestK": {
+            "kmeans": 12,
+            "agglomerative": null
+          },
+          "kAgreement": null,
+          "labels": {
+            "themes": 12,
+            "firstAttempt": 6,
+            "afterRetry": 0,
+            "fallback": 6,
+            "replaced": 0,
+            "keyphraseOnly": 0,
+            "passRateFirst": 0.5,
+            "passRateAfterRetry": 0.5,
+            "generations": 18
+          },
+          "labelDetail": [
+            {
+              "label": "Sugar and olive oil",
+              "source": "fallback",
+              "attempts": [
+                {
+                  "label": "A tai tai t",
+                  "pass": false,
+                  "relevance": 0.6948,
+                  "failed": [
+                    "relevance",
+                    "vocabulary: no word from the notes"
+                  ]
+                },
+                {
+                  "label": "Key words: sugar, cookies, chocolate",
+                  "pass": false,
+                  "relevance": null,
+                  "failed": [
+                    "degeneracy: talks about the task"
+                  ]
+                }
+              ]
+            },
+            {
+              "label": "Wilted, overproofed, donut",
+              "source": "generated",
+              "attempts": [
+                {
+                  "label": "Wilted, overproofed, donut",
+                  "pass": true,
+                  "relevance": 0.8212,
+                  "failed": []
+                }
+              ]
+            },
+            {
+              "label": "Coffee, pastries, breakfast, meeting",
+              "source": "generated",
+              "attempts": [
+                {
+                  "label": "Coffee, pastries, breakfast, meeting",
+                  "pass": true,
+                  "relevance": 0.8241,
+                  "failed": []
+                }
+              ]
+            },
+            {
+              "label": "Order cake",
+              "source": "generated",
+              "attempts": [
+                {
+                  "label": "Order cake",
+                  "pass": true,
+                  "relevance": 0.8672,
+                  "failed": []
+                }
+              ]
+            },
+            {
+              "label": "Sourdough cost more than regular",
+              "source": "generated",
+              "attempts": [
+                {
+                  "label": "Sourdough cost more than regular",
+                  "pass": true,
+                  "relevance": 0.8618,
+                  "failed": []
+                }
+              ]
+            },
+            {
+              "label": "Long and staff",
+              "source": "fallback",
+              "attempts": [
+                {
+                  "label": "A bbq chicken sandwich",
+                  "pass": false,
+                  "relevance": 0.622,
+                  "failed": [
+                    "relevance",
+                    "vocabulary: no word from the notes"
+                  ]
+                },
+                {
+                  "label": "Message: need more staff",
+                  "pass": false,
+                  "relevance": null,
+                  "failed": [
+                    "degeneracy: talks about the task"
+                  ]
+                }
+              ]
+            },
+            {
+              "label": "Order and drink",
+              "source": "fallback",
+              "attempts": [
+                {
+                  "label": "Someone else's breakfast order",
+                  "pass": false,
+                  "relevance": null,
+                  "failed": [
+                    "degeneracy: copies the prompt"
+                  ]
+                },
+                {
+                  "label": "Key words: order, drink, oat milk",
+                  "pass": false,
+                  "relevance": null,
+                  "failed": [
+                    "degeneracy: talks about the task"
+                  ]
+                }
+              ]
+            },
+            {
+              "label": "Enough outlets and food takes",
+              "source": "fallback",
+              "attempts": [
+                {
+                  "label": "A b & c - a",
+                  "pass": false,
+                  "relevance": 0.6754,
+                  "failed": [
+                    "relevance",
+                    "vocabulary: no word from the notes"
+                  ]
+                },
+                {
+                  "label": "Key words: party, food, tv",
+                  "pass": false,
+                  "relevance": null,
+                  "failed": [
+                    "degeneracy: talks about the task"
+                  ]
+                }
+              ]
+            },
+            {
+              "label": "App and pay",
+              "source": "fallback",
+              "attempts": [
+                {
+                  "label": "Ad",
+                  "pass": false,
+                  "relevance": null,
+                  "failed": [
+                    "degeneracy: too short"
+                  ]
+                },
+                {
+                  "label": "Key words: app, pay, card",
+                  "pass": false,
+                  "relevance": null,
+                  "failed": [
+                    "degeneracy: talks about the task"
+                  ]
+                }
+              ]
+            },
+            {
+              "label": "Halal sandwich, gluten free, lunch",
+              "source": "generated",
+              "attempts": [
+                {
+                  "label": "Halal sandwich, gluten free, lunch",
+                  "pass": true,
+                  "relevance": 0.8126,
+                  "failed": []
+                }
+              ]
+            },
+            {
+              "label": "Delivery, order, delivery",
+              "source": "generated",
+              "attempts": [
+                {
+                  "label": "Delivery, order, delivery",
+                  "pass": true,
+                  "relevance": 0.8228,
+                  "failed": []
+                }
+              ]
+            },
+            {
+              "label": "Lovely and nice",
+              "source": "fallback",
+              "attempts": [
+                {
+                  "label": "Warm welcome every time i come in",
+                  "pass": false,
+                  "relevance": null,
+                  "failed": [
+                    "degeneracy: copies the prompt"
+                  ]
+                },
+                {
+                  "label": "Rooms",
+                  "pass": false,
+                  "relevance": null,
+                  "failed": [
+                    "degeneracy: too short"
+                  ]
+                }
+              ]
+            }
+          ],
+          "ari": 0.393747849238404,
+          "nmi": 0.6210267729532807,
+          "peakMemoryBytes": 1704628224,
+          "longTasksOver200": 0,
+          "longestTaskMs": 0,
+          "backend": "wasm"
+        },
+        {
+          "seed": 46,
+          "totalMs": 27808,
+          "loadMs": 4145,
+          "stageMs": {
+            "embed": 2737.1,
+            "reduce": 106.1,
+            "cluster": 407.9,
+            "extract": 842.4,
+            "label": 19458.4,
+            "project": 68.6
+          },
+          "downloadedBytes": 0,
+          "themes": 12,
+          "selected": {
+            "algorithm": "kmeans",
+            "k": 12,
+            "silhouette": 0.190174
+          },
+          "merges": 0,
+          "silhouette": {
+            "kmeans": 0.190174,
+            "agglomerative": null
+          },
+          "bestK": {
+            "kmeans": 12,
+            "agglomerative": null
+          },
+          "kAgreement": null,
+          "labels": {
+            "themes": 12,
+            "firstAttempt": 6,
+            "afterRetry": 1,
+            "fallback": 5,
+            "replaced": 0,
+            "keyphraseOnly": 0,
+            "passRateFirst": 0.5,
+            "passRateAfterRetry": 0.5833333333333334,
+            "generations": 18
+          },
+          "labelDetail": [
+            {
+              "label": "A tin of cookies for a holiday party",
+              "source": "generated",
+              "attempts": [
+                {
+                  "label": "A tin of cookies for a holiday party",
+                  "pass": true,
+                  "relevance": 0.8417,
+                  "failed": []
+                }
+              ]
+            },
+            {
+              "label": "Wrinkly, melted, oven",
+              "source": "generated",
+              "attempts": [
+                {
+                  "label": "Wrinkly, melted, oven",
+                  "pass": true,
+                  "relevance": 0.8499,
+                  "failed": []
+                }
+              ]
+            },
+            {
+              "label": "Waited 20 min for a latte",
+              "source": "generated",
+              "attempts": [
+                {
+                  "label": "Waited 20 min for a latte",
+                  "pass": true,
+                  "relevance": 0.8398,
+                  "failed": []
+                }
+              ]
+            },
+            {
+              "label": "Cake, cake, cupcake",
+              "source": "generated",
+              "attempts": [
+                {
+                  "label": "Cake, cake, cupcake",
+                  "pass": true,
+                  "relevance": 0.8355,
+                  "failed": []
+                }
+              ]
+            },
+            {
+              "label": "Price, cost, delivery",
+              "source": "generated-retry",
+              "attempts": [
+                {
+                  "label": "If you want to charge more for delivery then you should",
+                  "pass": false,
+                  "relevance": null,
+                  "failed": [
+                    "degeneracy: too long"
+                  ]
+                },
+                {
+                  "label": "Price, cost, delivery",
+                  "pass": true,
+                  "relevance": 0.8033,
+                  "failed": []
+                }
+              ]
+            },
+            {
+              "label": "Drink and order",
+              "source": "fallback",
+              "attempts": [
+                {
+                  "label": "Got a hot drink when i ordered it iced",
+                  "pass": false,
+                  "relevance": null,
+                  "failed": [
+                    "degeneracy: too long"
+                  ]
+                },
+                {
+                  "label": "Key words: order, oat milk",
+                  "pass": false,
+                  "relevance": null,
+                  "failed": [
+                    "degeneracy: talks about the task"
+                  ]
+                }
+              ]
+            },
+            {
+              "label": "App and pay",
+              "source": "fallback",
+              "attempts": [
+                {
+                  "label": "Please add mobile wallet payments to the app",
+                  "pass": false,
+                  "relevance": null,
+                  "failed": [
+                    "degeneracy: copies the prompt"
+                  ]
+                },
+                {
+                  "label": "Paying",
+                  "pass": false,
+                  "relevance": null,
+                  "failed": [
+                    "degeneracy: too short"
+                  ]
+                }
+              ]
+            },
+            {
+              "label": "Pastries and loaf",
+              "source": "fallback",
+              "attempts": [
+                {
+                  "label": "Kosher certified pastries request",
+                  "pass": false,
+                  "relevance": null,
+                  "failed": [
+                    "degeneracy: copies the prompt"
+                  ]
+                },
+                {
+                  "label": "Key words: new idea: date and walnut breakfast loaf",
+                  "pass": false,
+                  "relevance": null,
+                  "failed": [
+                    "degeneracy: too long"
+                  ]
+                }
+              ]
+            },
+            {
+              "label": "Gluten free items on the platter",
+              "source": "generated",
+              "attempts": [
+                {
+                  "label": "Gluten free items on the platter",
+                  "pass": true,
+                  "relevance": 0.86,
+                  "failed": []
+                }
+              ]
+            },
+            {
+              "label": "Client and catering quote",
+              "source": "fallback",
+              "attempts": [
+                {
+                  "label": "Customer said the platters were too small for the crowd",
+                  "pass": false,
+                  "relevance": null,
+                  "failed": [
+                    "degeneracy: too long"
+                  ]
+                },
+                {
+                  "label": "Key words: catering, client, customer",
+                  "pass": false,
+                  "relevance": null,
+                  "failed": [
+                    "degeneracy: talks about the task"
+                  ]
+                }
+              ]
+            },
+            {
+              "label": "Lovely and nice",
+              "source": "fallback",
+              "attempts": [
+                {
+                  "label": "The display stands made the cupcakes look great",
+                  "pass": false,
+                  "relevance": null,
+                  "failed": [
+                    "degeneracy: copies the prompt"
+                  ]
+                },
+                {
+                  "label": "Great",
+                  "pass": false,
+                  "relevance": null,
+                  "failed": [
+                    "degeneracy: too short"
+                  ]
+                }
+              ]
+            },
+            {
+              "label": "Adweekly orders",
+              "source": "generated",
+              "attempts": [
+                {
+                  "label": "Adweekly orders",
+                  "pass": true,
+                  "relevance": 0.8789,
+                  "failed": []
+                }
+              ]
+            }
+          ],
+          "ari": 0.3229884461944976,
+          "nmi": 0.5633323919208938,
+          "peakMemoryBytes": 1722511360,
+          "longTasksOver200": 0,
+          "longestTaskMs": 0,
+          "backend": "wasm"
+        }
+      ],
+      "summary": {
+        "totalMs": {
+          "mean": 25968.4,
+          "min": 23999,
+          "max": 27808,
+          "n": 5
+        },
+        "loadMs": {
+          "mean": 4011.6,
+          "min": 3959,
+          "max": 4145,
+          "n": 5
+        },
+        "stageMs": {
+          "embed": {
+            "mean": 2755.7,
+            "min": 2701.9,
+            "max": 2828.3,
+            "n": 5
+          },
+          "reduce": {
+            "mean": 134.46,
+            "min": 106.1,
+            "max": 147.4,
+            "n": 5
+          },
+          "cluster": {
+            "mean": 434.84000000000003,
+            "min": 405.6,
+            "max": 501.3,
+            "n": 5
+          },
+          "extract": {
+            "mean": 854.14,
+            "min": 792.5,
+            "max": 965.8,
+            "n": 5
+          },
+          "label": {
+            "mean": 17649.879999999997,
+            "min": 15740.8,
+            "max": 19458.4,
+            "n": 5
+          },
+          "project": {
+            "mean": 76.12,
+            "min": 63.9,
+            "max": 88,
+            "n": 5
+          }
+        },
+        "downloadedBytes": {
+          "mean": 0,
+          "min": 0,
+          "max": 0,
+          "n": 5
+        },
+        "themes": {
+          "mean": 11.6,
+          "min": 11,
+          "max": 12,
+          "n": 5
+        },
+        "merges": {
+          "mean": 0,
+          "min": 0,
+          "max": 0,
+          "n": 5
+        },
+        "silhouetteKmeans": {
+          "mean": 0.18940360000000003,
+          "min": 0.184399,
+          "max": 0.197143,
+          "n": 5
+        },
+        "silhouetteAgglomerative": {
+          "mean": null,
+          "min": null,
+          "max": null,
+          "n": 0
+        },
+        "bestKKmeans": {
+          "mean": 11.6,
+          "min": 11,
+          "max": 12,
+          "n": 5
+        },
+        "bestKAgglomerative": {
+          "mean": null,
+          "min": null,
+          "max": null,
+          "n": 0
+        },
+        "kAgreementShare": {
+          "mean": null,
+          "min": null,
+          "max": null,
+          "n": 0
+        },
+        "ari": {
+          "mean": 0.3582084802291089,
+          "min": 0.3229884461944976,
+          "max": 0.393747849238404,
+          "n": 5
+        },
+        "nmi": {
+          "mean": 0.5938103405147686,
+          "min": 0.5633323919208938,
+          "max": 0.6210267729532807,
+          "n": 5
+        },
+        "peakMemoryBytes": {
+          "mean": 1681237606.4,
+          "min": 1609318400,
+          "max": 1722511360,
+          "n": 5
+        },
+        "longTasksOver200": {
+          "mean": 0,
+          "min": 0,
+          "max": 0,
+          "n": 5
+        },
+        "labelFirstAttempt": {
+          "mean": 6.8,
+          "min": 6,
+          "max": 8,
+          "n": 5
+        },
+        "labelAfterRetry": {
+          "mean": 0.6,
+          "min": 0,
+          "max": 2,
+          "n": 5
+        },
+        "labelFallback": {
+          "mean": 4.2,
+          "min": 3,
+          "max": 6,
+          "n": 5
+        },
+        "labelReplaced": {
+          "mean": 0,
+          "min": 0,
+          "max": 0,
+          "n": 5
+        },
+        "labelPassRateFirst": {
+          "mean": 0.5893939393939395,
+          "min": 0.5,
+          "max": 0.7272727272727273,
+          "n": 5
+        },
+        "labelPassRateAfterRetry": {
+          "mean": 0.6393939393939394,
+          "min": 0.5,
+          "max": 0.75,
+          "n": 5
+        },
+        "labelGenerations": {
+          "mean": 16.4,
+          "min": 14,
+          "max": 18,
+          "n": 5
+        }
+      },
+      "worstAriWindow": {
+        "mean": 0.3481580901104209,
+        "runs": [
+          3,
+          5
+        ]
+      },
+      "ui": {
+        "blocks": [],
+        "inputBlockMs": 77,
+        "totalMs": 26712,
+        "peakMemoryBytes": 1701370880,
+        "longTasksOver200": 0,
+        "longestTaskMs": 0
+      }
+    }
+  },
+  "browser": "chromium 159.0.8154.6 (headless)",
+  "longTaskSelfTest": {
+    "detected": true,
+    "entries": [
+      283
+    ]
+  },
+  "maxNotes": {
+    "notes": 500,
+    "totalMs": 30727,
+    "loadMs": 3975,
+    "stageMs": {
+      "embed": 8117.9,
+      "reduce": 426.9,
+      "cluster": 1447,
+      "extract": 653,
+      "label": 15699.5,
+      "project": 359.6
+    },
+    "peakMemoryBytes": 1700147200,
+    "longTasksOver200": 0,
+    "ui": {
+      "blocks": [],
+      "inputBlockMs": 391,
+      "totalMs": 32392,
+      "peakMemoryBytes": 2479295488,
+      "longTasksOver200": 0,
+      "longestTaskMs": 0
+    }
+  },
+  "budgets": [
+    {
+      "budget": "Warm run, demo sample (mean)",
+      "threshold": "≤ 20 s",
+      "measured": "13.3 s",
+      "verdict": "pass"
+    },
+    {
+      "budget": "Cold run, demo sample, 50 Mbit/s (mean)",
+      "threshold": "≤ 90 s",
+      "measured": "54.5 s",
+      "verdict": "pass"
+    },
+    {
+      "budget": "Total model download",
+      "threshold": "≤ 300 MB",
+      "measured": "320.5 MB",
+      "verdict": "fail"
+    },
+    {
+      "budget": "Peak memory, demo sample (laptop)",
+      "threshold": "≤ 2 GB",
+      "measured": "1.60 GB (PSS)",
+      "verdict": "pass"
+    },
+    {
+      "budget": "Peak memory (iPhone)",
+      "threshold": "≤ 1 GB",
+      "measured": "measured by hand with Safari Web Inspector",
+      "verdict": "not measured"
+    },
+    {
+      "budget": "Warm run, 500 notes (through the interface)",
+      "threshold": "≤ 40 s",
+      "measured": "32.4 s",
+      "verdict": "pass"
+    },
+    {
+      "budget": "Main-thread tasks over 200 ms (every run, including the interface runs)",
+      "threshold": "0",
+      "measured": "0",
+      "verdict": "pass"
+    }
+  ],
+  "quality": [
+    {
+      "check": "Demo sample: 4–8 themes in every warm run",
+      "measured": "5, 5, 5, 4, 5",
+      "verdict": "pass"
+    },
+    {
+      "check": "Demo sample: mean ARI over all 5 warm runs ≥ 0.6",
+      "measured": "0.681",
+      "verdict": "pass"
+    },
+    {
+      "check": "Demo sample: worst mean ARI over 3 consecutive runs (for information)",
+      "measured": "0.659",
+      "verdict": "pass"
+    }
+  ]
+}
