@@ -117,7 +117,13 @@ if (import.meta.env.VITE_FAULT_HOOKS === '1') {
   };
 }
 
-const input = h('textarea', { id: 'notes-input', rows: '6', 'aria-describedby': 'notes-hint' });
+const input = h('textarea', {
+  id: 'notes-input',
+  rows: '6',
+  'aria-describedby': 'notes-hint',
+  // Imported authors belong to the imported text: editing the notes drops them.
+  oninput: () => state.authors.clear(),
+});
 const runButton = h('button', { type: 'button', class: 'secondary', onclick: () => run(runButton) }, ['Find themes']);
 const importStatus = h('p', { class: 'hint', id: 'import-status', 'aria-live': 'polite' });
 const fileInput = h('input', {
@@ -488,10 +494,13 @@ const clearDialog = h('dialog', { class: 'confirm', 'aria-labelledby': 'clear-ti
       {
         type: 'button',
         class: 'primary',
-        onclick: async () => {
-          await clearSiteData();
+        onclick: async (event) => {
+          if (event.currentTarget.getAttribute('aria-disabled') === 'true') return;
+          event.currentTarget.setAttribute('aria-disabled', 'true');
+          event.currentTarget.textContent = 'Clearing…';
+          const { ok } = await clearSiteData();
           // Reload so no model stays in memory either.
-          window.location.assign(`${window.location.pathname}?cleared=1`);
+          window.location.assign(`${window.location.pathname}?cleared=${ok ? '1' : 'partial'}`);
         },
       },
       ['Clear data and models'],
@@ -505,7 +514,11 @@ document.body.append(
   ]),
   clearDialog,
 );
-if (new URLSearchParams(window.location.search).has('cleared')) {
-  status.textContent = 'Cleared. This site stores nothing in your browser now; the next run downloads the models again.';
+const cleared = new URLSearchParams(window.location.search).get('cleared');
+if (cleared) {
+  status.textContent =
+    cleared === '1'
+      ? 'Cleared. This site stores nothing in your browser now; the next run downloads the models again.'
+      : 'Some stored data could not be cleared. Use your browser’s site settings to remove it.';
   window.history.replaceState(null, '', window.location.pathname);
 }

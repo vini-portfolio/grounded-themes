@@ -15,7 +15,7 @@ test.describe('paste and compare notes', () => {
     const stats = await page.evaluate(() =>
       window.__gtState.vectors.map((v) => ({ dims: v.length, norm: Math.hypot(...v) })),
     );
-    expect(stats).toHaveLength(7);
+    expect(stats).toHaveLength(8); // SAMPLE_LINES' 7 notes plus one filler note
     for (const s of stats) {
       expect(s.dims).toBe(384);
       expect(Math.abs(s.norm - 1)).toBeLessThan(1e-6);

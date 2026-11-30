@@ -2,7 +2,7 @@
 // exports, the privacy page and clearing stored data.
 import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, withFiller } from './fixtures.js';
+import { expect, storedNoteText, test, withFiller } from './fixtures.js';
 
 const fixture = (name) => new URL(`../fixtures/import/${name}`, import.meta.url).pathname;
 const notesBox = (page) => page.getByLabel('Paste notes');
@@ -97,24 +97,7 @@ test.describe('your notes', () => {
     await notesBox(page).fill(withFiller([`${marker} first note`, `${marker} second note`]).join('\n'));
     await run(page);
     await page.reload();
-    const found = await page.evaluate(async (m) => {
-      const hits = [];
-      for (let i = 0; i < localStorage.length; i += 1) {
-        const k = localStorage.key(i);
-        if (`${k}${localStorage.getItem(k)}`.includes(m)) hits.push(`localStorage ${k}`);
-      }
-      for (const db of (await indexedDB.databases()) ?? []) hits.push(`IndexedDB ${db.name}`);
-      for (const name of await caches.keys()) {
-        const cache = await caches.open(name);
-        for (const req of await cache.keys()) {
-          if (req.url.includes(m)) hits.push(`cache URL ${req.url}`);
-          const res = await cache.match(req);
-          const len = Number(res.headers.get('content-length') ?? 0);
-          if (len && len < 5_000_000 && (await res.text()).includes(m)) hits.push(`cache body ${req.url}`);
-        }
-      }
-      return hits;
-    }, marker);
+    const found = await storedNoteText(page, marker);
     expect(found).toEqual([]);
   });
 

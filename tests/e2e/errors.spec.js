@@ -63,7 +63,7 @@ test.describe('failure handling', () => {
       await expect(alert).toContainText(text, { timeout: 60_000 });
       await alert.getByRole('button', { name: 'Retry' }).click();
       await expect(page.getByRole('alert')).toHaveCount(0);
-      await expect(page.getByRole('status')).toContainText('3 notes embedded', { timeout: 120_000 });
+      await expect(page.getByRole('status')).toContainText('8 notes embedded', { timeout: 120_000 });
       await expect(page.locator('#app')).toHaveAttribute('data-backend', 'wasm');
     });
   }

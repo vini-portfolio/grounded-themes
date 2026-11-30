@@ -1,6 +1,6 @@
 // After a first run has saved the models, a full run and both exports work
 // with the network off. The app as shipped, label model included.
-import { coldTest as test, expect } from './fixtures.js';
+import { coldTest as test, expect, storedNoteText } from './fixtures.js';
 
 test('after the models are saved, a sample run and both exports work offline', async ({ context, page }) => {
   test.setTimeout(600_000);
@@ -22,4 +22,7 @@ test('after the models are saved, a sample run and both exports work offline', a
   }
   expect(failed).toEqual([]);
   await context.setOffline(false);
+  // With the shipped label model too, no note text was stored anywhere.
+  const sampleNote = await fresh.evaluate(() => window.__gtState.notes[0].text);
+  expect(await storedNoteText(fresh, sampleNote)).toEqual([]);
 });

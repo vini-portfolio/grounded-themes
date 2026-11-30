@@ -95,5 +95,7 @@ describe('exports', () => {
     expect(md).toContain('- Scones sell out');
     expect(md).not.toContain('Ana'); // authors aren't shown
     expect(mdText('a\nb <x>')).toBe('a b \\<x\\>');
+    expect(mdText('1. first')).toBe('1\\. first');
+    expect(mdText('- dash & ~~strike~~')).toBe('\\- dash \\& \\~\\~strike\\~\\~');
   });
 });

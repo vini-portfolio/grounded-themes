@@ -32,7 +32,7 @@ Theme names come from a small language model running in your browser. A name is 
 
 - **Paste** one note per line, or **import** a JSON board or a CSV file (formats below). A run needs 8 to 500 notes, and a file can be up to 2 MB.
 - **Export** the results as a JSON board (it imports again) or a Markdown summary. Both are made in your browser and work offline.
-- **Nothing is stored** in the browser except the models, which go in Cache Storage. Notes and results stay in the page's memory. "Clear my data and models", in the footer and on the [privacy page](privacy.html), removes everything the site stored.
+- **Nothing is stored** in the browser except the models and the WebAssembly runtime files, which go in Cache Storage. Notes and results stay in the page's memory. "Clear my data and models", in the footer and on the [privacy page](privacy.html), removes everything the site stored.
 
 ### Import formats
 
@@ -89,7 +89,7 @@ Not yet done: a manual audit against each WCAG 2.2 A and AA criterion, using [do
 
 - All code, including the ONNX Runtime WebAssembly files, is served by this site.
 - Model files are downloaded once from the Hugging Face Hub (`huggingface.co` and its file CDN) and then cached by your browser.
-- No analytics or tracking: Vercel Web Analytics and Speed Insights aren't used, and the pages load no analytics script (the privacy test checks this). Details are on the [privacy page](privacy.html).
+- No analytics or tracking: the pages include no analytics script (the privacy test fails on any request for one), and Vercel Web Analytics and Speed Insights aren't enabled for this project. Details are on the [privacy page](privacy.html).
 - Note text is never sent anywhere. A browser test checks every request of a cold run for this.
 
 ## Models and licenses

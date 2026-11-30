@@ -34,7 +34,9 @@ export function mdText(s) {
   return String(s)
     .replace(/\s+/g, ' ')
     .trim()
-    .replace(/([\\`*_[\]<>#|])/g, '\\$1');
+    .replace(/([\\`*_[\]<>#|~&])/g, '\\$1')
+    .replace(/^(\d+)([.)])/, '$1\\$2') // "1." would start a numbered list
+    .replace(/^([-+])/, '\\$1'); // "-" or "+" would start a nested list
 }
 
 export function summaryMarkdown(run) {

@@ -16,20 +16,20 @@
 
       <h2>What this site stores in your browser</h2>
       <ul>
-        <li><strong>The language models</strong>, in the browser's Cache Storage, so the next visit doesn't download them again (about 320 MB).</li>
+        <li><strong>The language models and the WebAssembly runtime files</strong>, in the browser's Cache Storage, so the next visit doesn't download them again (about 320 MB).</li>
         <li><strong>Nothing else.</strong> Your notes, the themes and any imported file live only in the page's memory and are gone when you close or reload it. No cookies, no local storage, no IndexedDB.</li>
       </ul>
 
       <h2>What it downloads, and from where</h2>
       <ul>
         <li><strong>The app itself</strong> (pages, scripts, styles and the WebAssembly runtime) from this site.</li>
-        <li><strong>Two models</strong> from Hugging Face (<code>huggingface.co</code> and its download servers on <code>hf.co</code>), each at a fixed version: <span id="model-list">bge-small-en-v1.5 for embeddings and flan-t5-base for theme names</span>. These requests contain no note text.</li>
+        <li><strong>Two models</strong> from Hugging Face (<code>huggingface.co</code> and its download servers on <code>hf.co</code> and <code>huggingface.co</code> subdomains), each at a fixed version: <span id="model-list">bge-small-en-v1.5 for embeddings and flan-t5-base for theme names</span>. These requests contain no note text.</li>
       </ul>
       <p>A browser test checks every request of a first visit against this list and checks that no request carries note text.</p>
 
       <h2>What it doesn't do</h2>
       <ul>
-        <li>No analytics, no tracking, no ads. The pages load no analytics script; Vercel Web Analytics and Speed Insights aren't used.</li>
+        <li>No analytics, no tracking, no ads. The pages include no analytics script, and Vercel Web Analytics and Speed Insights aren't enabled for this project.</li>
         <li>No account and no sign-in.</li>
         <li>Exports (the JSON board and the Markdown summary) are made in your browser and saved straight to your device.</li>
       </ul>
