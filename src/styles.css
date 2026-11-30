@@ -135,11 +135,12 @@ p {
 
 @media (min-width: 48rem) {
   .choices {
-    grid-template-columns: 1fr 2fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
   }
 }
 
 .card {
+  min-width: 0; /* let grid cards shrink below their content's width (320 px reflow) */
   background: var(--surface);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius);
@@ -467,7 +468,8 @@ button[aria-disabled='true'] {
 /* Import and export */
 input[type='file'] {
   font: inherit;
-  max-width: 100%;
+  width: 100%;
+  min-width: 0;
 }
 
 input[type='file']::file-selector-button {
