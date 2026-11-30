@@ -75,6 +75,7 @@ test.describe('your notes', () => {
     const notes = await page.evaluate(() => window.__gtState.notes.map((n) => n.text));
 
     const [json] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download board (JSON)' }).click()]);
+    expect(json.suggestedFilename()).toMatch(/^grounded-themes-.*\.json$/);
     const board = JSON.parse(readFileSync(await json.path(), 'utf8'));
     expect(board.version).toBe(1);
     expect(board.notes.map((n) => n.text)).toEqual(notes);
@@ -87,7 +88,8 @@ test.describe('your notes', () => {
     expect((summary.match(/^- /gm) ?? []).length).toBe(notes.length);
 
     // The exported board imports again.
-    await fileInput(page).setInputFiles(await json.path());
+    // (Playwright saves downloads without their file name, so give it back.)
+    await fileInput(page).setInputFiles({ name: json.suggestedFilename(), mimeType: 'application/json', buffer: readFileSync(await json.path()) });
     await expect(page.locator('#import-status')).toHaveText(/Imported 9 notes/);
   });
 
