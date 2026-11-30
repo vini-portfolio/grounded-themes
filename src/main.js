@@ -1,5 +1,9 @@
 import './styles.css';
 import { createEmbedder, detectBackend, EmbeddingError } from './embedding-client.js';
+import { clearSiteData } from './io/clear.js';
+import { boardJson, download, summaryMarkdown } from './io/export.js';
+import { ImportError, importFile } from './io/import.js';
+import { MAX_FILE_BYTES, MAX_NOTES, MIN_NOTES, noteCountProblem } from './io/limits.js';
 import { parsePastedNotes } from './io/paste.js';
 import { nearestNeighbors } from './similarity.js';
 import { h, replace } from './ui/dom.js';
@@ -17,7 +21,19 @@ export function webAssemblySupported() {
   }
 }
 
-const state = { notes: [], vectors: [], themes: [], events: [], selected: null, cache: true, backend: null };
+const state = {
+  notes: [],
+  vectors: [],
+  themes: [],
+  events: [],
+  selected: null,
+  cache: true,
+  backend: null,
+  // Authors from the last imported file, by note text (kept only in memory, never shown).
+  authors: new Map(),
+  models: null,
+  createdAt: null,
+};
 
 const STAGE_NAMES = {
   embed: 'Embedding notes',
@@ -103,6 +119,51 @@ if (import.meta.env.VITE_FAULT_HOOKS === '1') {
 
 const input = h('textarea', { id: 'notes-input', rows: '6', 'aria-describedby': 'notes-hint' });
 const runButton = h('button', { type: 'button', class: 'secondary', onclick: () => run(runButton) }, ['Find themes']);
+const importStatus = h('p', { class: 'hint', id: 'import-status', 'aria-live': 'polite' });
+const fileInput = h('input', {
+  type: 'file',
+  id: 'notes-file',
+  accept: '.json,.csv,application/json,text/csv',
+  'aria-describedby': 'import-hint import-status',
+  onchange: () => importChosenFile(),
+});
+
+async function importChosenFile() {
+  const file = fileInput.files?.[0];
+  if (!file) return;
+  replace(errorBox);
+  try {
+    if (file.size > MAX_FILE_BYTES) {
+      // Checked before reading, so a huge file isn't loaded into memory.
+      importFile({ name: file.name, bytes: { byteLength: file.size } });
+    }
+    const { notes } = importFile({ name: file.name, bytes: new Uint8Array(await file.arrayBuffer()) });
+    state.authors = new Map(notes.filter((n) => n.author).map((n) => [n.text, n.author]));
+    input.value = notes.map((n) => n.text).join('\n');
+    const problem = noteCountProblem(notes.length);
+    importStatus.textContent = `Imported ${notes.length} ${notes.length === 1 ? 'note' : 'notes'} from ${file.name}.${problem ? ` ${problem}` : ' Select "Find themes" to group them.'}`;
+  } catch (err) {
+    if (!(err instanceof ImportError)) throw err;
+    importStatus.textContent = '';
+    replace(errorBox, h('div', { class: 'error', role: 'alert' }, [h('p', {}, [`${file.name}: ${err.message} Nothing was imported.`])]));
+  } finally {
+    fileInput.value = '';
+  }
+}
+
+function exportRun() {
+  return { notes: state.notes, themes: state.themes, models: state.models, createdAt: state.createdAt };
+}
+const stamp = () => (state.createdAt ?? new Date().toISOString()).slice(0, 16).replace(/[:T]/g, '-');
+const exportBar = h('div', { class: 'export-bar', hidden: true }, [
+  h('button', { type: 'button', class: 'secondary', onclick: () => download(`grounded-themes-${stamp()}.json`, boardJson(exportRun()), 'application/json') }, [
+    'Download board (JSON)',
+  ]),
+  h('button', { type: 'button', class: 'secondary', onclick: () => download(`grounded-themes-${stamp()}.md`, summaryMarkdown(exportRun()), 'text/markdown') }, [
+    'Download summary (Markdown)',
+  ]),
+]);
+
 // The benchmark's measured download size for both models (docs/benchmarks).
 const downloadNotice = h('p', { class: 'download-notice' }, [
   'The first run downloads about 320 MB of language models. After that they are saved in this browser, and nothing you paste is uploaded.',
@@ -276,9 +337,13 @@ async function run(trigger) {
   // Retrying removes the error box; keep keyboard focus on the button that started the run.
   keepFocus(lastTrigger ?? runButton, errorBox);
   replace(errorBox);
-  const notes = parsePastedNotes(input.value);
-  if (notes.length < 2) {
-    status.textContent = 'Add at least two notes, one per line.';
+  const notes = parsePastedNotes(input.value).map((n) => {
+    const author = state.authors.get(n.text);
+    return author ? { ...n, author } : n;
+  });
+  const problem = noteCountProblem(notes.length);
+  if (problem) {
+    status.textContent = problem;
     return;
   }
   state.notes = notes;
@@ -290,6 +355,7 @@ async function run(trigger) {
   delete app.dataset.themes;
   delete app.dataset.notesRendered;
   replace(themesPanel);
+  exportBar.hidden = true;
   themesPanel.setAttribute('aria-busy', 'true');
   setBusy(true);
   status.textContent = 'Loading the model…';
@@ -315,7 +381,10 @@ async function run(trigger) {
     });
     state.vectors = result.vectors;
     state.themes = result.themes;
+    state.models = { embedding: result.modelId, label: result.labelModelId ?? null };
+    state.createdAt = new Date().toISOString();
     renderThemes();
+    exportBar.hidden = false;
     // Take keyboard and screen-reader users to the results they asked for.
     keepFocus(themesPanel.querySelector('h2'));
     app.dataset.themes = String(result.themes.length);
@@ -365,8 +434,15 @@ if (webAssemblySupported()) {
         h('div', { class: 'card' }, [
           h('h3', {}, ['Use your own notes']),
           h('label', { for: 'notes-input' }, ['Paste notes']),
-          h('p', { id: 'notes-hint', class: 'hint' }, ['One note per line, at least two notes.']),
+          h('p', { id: 'notes-hint', class: 'hint' }, [`One note per line, ${MIN_NOTES} to ${MAX_NOTES} notes.`]),
           input,
+          h('label', { for: 'notes-file' }, ['Or import a file']),
+          h('p', { id: 'import-hint', class: 'hint' }, [
+            `A .json board or a .csv with a "text" column, up to ${MAX_FILE_BYTES / 1048576} MB. `,
+            h('a', { href: 'https://github.com/vini-portfolio/grounded-themes#import-formats' }, ['File formats']),
+          ]),
+          fileInput,
+          importStatus,
           runButton,
         ]),
       ]),
@@ -374,6 +450,7 @@ if (webAssemblySupported()) {
     ]),
     h('div', { class: 'progress-area' }, [h('div', { class: 'progress-row' }, [progressBar, stepText]), status]),
     errorBox,
+    exportBar,
     themesPanel,
   );
   // The download notice only matters until the model is saved in this browser.
@@ -397,3 +474,38 @@ if (webAssemblySupported()) {
   );
 }
 app.dataset.ready = 'true';
+
+// Footer: privacy page link and "Clear my data and models", with a confirmation.
+const clearDialog = h('dialog', { class: 'confirm', 'aria-labelledby': 'clear-title' }, [
+  h('h2', { id: 'clear-title' }, ['Clear your data and models?']),
+  h('p', {}, [
+    'This removes everything this site stores in your browser, including the saved language models. Your notes are never stored, so there is nothing else to remove. The next run downloads the models again (about 320 MB).',
+  ]),
+  h('div', { class: 'dialog-actions' }, [
+    h('button', { type: 'button', class: 'secondary', onclick: () => clearDialog.close() }, ['Cancel']),
+    h(
+      'button',
+      {
+        type: 'button',
+        class: 'primary',
+        onclick: async () => {
+          await clearSiteData();
+          // Reload so no model stays in memory either.
+          window.location.assign(`${window.location.pathname}?cleared=1`);
+        },
+      },
+      ['Clear data and models'],
+    ),
+  ]),
+]);
+document.body.append(
+  h('footer', { class: 'site-footer' }, [
+    h('a', { href: '/privacy.html' }, ['Privacy']),
+    h('button', { type: 'button', class: 'link-button', onclick: () => clearDialog.showModal() }, ['Clear my data and models']),
+  ]),
+  clearDialog,
+);
+if (new URLSearchParams(window.location.search).has('cleared')) {
+  status.textContent = 'Cleared. This site stores nothing in your browser now; the next run downloads the models again.';
+  window.history.replaceState(null, '', window.location.pathname);
+}

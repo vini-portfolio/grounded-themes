@@ -1,4 +1,4 @@
-import { embedNotes, expect, SAMPLE_LINES, test } from './fixtures.js';
+import { embedNotes, expect, SAMPLE_LINES, test, withFiller } from './fixtures.js';
 
 test.describe('paste and compare notes', () => {
   test('turns each non-empty pasted line into a note', async ({ page }) => {
@@ -71,7 +71,7 @@ test.describe('paste and compare notes', () => {
   test('note buttons stay disabled until their embeddings are ready', async ({ page }) => {
     await page.goto('/');
     await embedNotes(page, ['first note about billing', 'second note about invoices']);
-    await page.getByLabel('Paste notes').fill('third note about refunds\nfourth note about receipts');
+    await page.getByLabel('Paste notes').fill(withFiller(['third note about refunds', 'fourth note about receipts']).join('\n'));
     // Start the run and read the note buttons in the same task, before any
     // embedding result can arrive.
     const disabled = await page.evaluate(() => {
@@ -81,7 +81,7 @@ test.describe('paste and compare notes', () => {
     // Starting a run removes the previous run's notes, so nothing can be
     // selected before the new embeddings exist.
     expect(disabled).toEqual([]);
-    await expect(page.locator('#app')).toHaveAttribute('data-embedded', '2', { timeout: 120_000 });
+    await expect(page.locator('#app')).toHaveAttribute('data-embedded', '8', { timeout: 120_000 });
     await expect(page.getByRole('button', { name: 'third note about refunds' })).toBeEnabled();
   });
 });

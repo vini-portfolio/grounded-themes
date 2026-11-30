@@ -61,9 +61,27 @@ export const test = withConsole.extend({
 export const coldTest = withConsole;
 export { expect };
 
-/** Pastes notes, runs, and waits for the embedding result. */
+// A run needs at least 8 notes; tests that need fewer of their own add these.
+export const FILLER = [
+  'Filler note about opening hours',
+  'Filler note about parking near the shop',
+  'Filler note about the loyalty card',
+  'Filler note about gift wrapping',
+  'Filler note about the website menu',
+  'Filler note about card payments',
+  'Filler note about the seating area',
+  'Filler note about holiday closures',
+];
+
+/** Lines padded with filler notes to the 8-note minimum. */
+export function withFiller(lines) {
+  const count = lines.filter((l) => l.trim()).length;
+  return count >= 8 ? lines : [...lines, ...FILLER.slice(0, 8 - count)];
+}
+
+/** Pastes notes (padded to the minimum), runs, and waits for the embedding result. */
 export async function embedNotes(page, lines) {
-  await page.getByLabel('Paste notes').fill(lines.join('\n'));
+  await page.getByLabel('Paste notes').fill(withFiller(lines).join('\n'));
   await page.getByRole('button', { name: 'Find themes' }).click();
   await expect(page.locator('#app')).toHaveAttribute('data-embedded', /\d+/, { timeout: 120_000 });
 }

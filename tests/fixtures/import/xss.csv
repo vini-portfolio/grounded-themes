@@ -1,0 +1,9 @@
+text
+<script>window.__xss=1</script>
+<img src=x onerror="window.__xss=2">
+filler note 0
+filler note 1
+filler note 2
+filler note 3
+filler note 4
+filler note 5
