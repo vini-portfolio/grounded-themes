@@ -106,7 +106,7 @@ describe('models cached', () => {
     expect(modelsCached([`${base}/Xenova/bge-small-en-v1.5/resolve/abc/config.json`, enc, dec], [embed, label])).toBe(false);
   });
 
-  it('accepts the hub's resolve-cache form of the same files', () => {
+  it('accepts the resolve-cache form of the same files', () => {
     const rc = (u) => u.replace('/Xenova/flan-t5-base/resolve/def/', '/api/resolve-cache/models/Xenova/flan-t5-base/def/');
     expect(modelsCached([embedOnnx, rc(enc), rc(dec)], [embed, label])).toBe(true);
   });
