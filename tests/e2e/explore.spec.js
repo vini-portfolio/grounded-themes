@@ -18,7 +18,9 @@ test.describe('landing', () => {
     });
   }
 
-  test('shows the measured download size until the models are saved, and not after a warm reload', async ({ page }) => {
+  test('shows the measured download size, and keeps it while a model is still missing from the cache', async ({ page }) => {
+    // The fixture turns the label model off, so only the embedding model gets saved;
+    // the hidden-after-warm-reload case runs with both models in labels.spec.js.
     await page.goto('/');
     const notice = page.locator('.download-notice');
     await expect(notice).toBeVisible();
@@ -27,7 +29,8 @@ test.describe('landing', () => {
     await expect(notice).toBeHidden();
     await page.reload();
     await expect(page.locator('#app')).toHaveAttribute('data-ready', 'true');
-    await expect(notice).toBeHidden();
+    await page.waitForTimeout(500); // let the cache check finish
+    await expect(notice).toBeVisible();
   });
 
   test('"Paste or import your own" opens the form and moves focus to the paste box', async ({ page }) => {

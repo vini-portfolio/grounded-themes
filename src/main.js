@@ -8,7 +8,8 @@ import { parsePastedNotes } from './io/paste.js';
 import { nearestNeighbors } from './similarity.js';
 import { h, replace } from './ui/dom.js';
 import { exploreViews, themeName } from './ui/explore.js';
-import { downloadSizeText } from './explore-model.js';
+import { downloadSizeText, modelsCached } from './explore-model.js';
+import { EMBEDDING_MODEL, LABEL_MODEL } from './worker/runtime-config.js';
 import { debug } from './debug.js';
 import { notes as sampleNotes } from '../data/sample.json';
 
@@ -501,11 +502,15 @@ if (webAssemblySupported()) {
     exploreSection,
     themesPanel,
   );
-  // The download notice only matters until the model is saved in this browser.
+  // The download notice only matters until every model is saved in this browser.
   if ('caches' in window) {
     caches
       .has('transformers-cache')
-      .then(async (has) => has && (await (await caches.open('transformers-cache')).keys()).length > 0)
+      .then(async (has) => {
+        if (!has) return false;
+        const urls = (await (await caches.open('transformers-cache')).keys()).map((r) => r.url);
+        return modelsCached(urls, [EMBEDDING_MODEL, LABEL_MODEL].filter(Boolean));
+      })
       .then((cached) => {
         if (cached) downloadNotice.hidden = true;
       })

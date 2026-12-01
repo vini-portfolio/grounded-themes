@@ -1,5 +1,5 @@
 // The app as shipped, with its label model, on the demo sample. Downloads
-// both models from the model host (about 320 MB), so it allows a long timeout.
+// both models from the model host (about 321 MB), so it allows a long timeout.
 import AxeBuilder from '@axe-core/playwright';
 import Ajv2020 from 'ajv/dist/2020.js';
 import { readFileSync } from 'node:fs';
@@ -40,5 +40,9 @@ test.describe('theme labels', () => {
       if (themes[i].source === 'fallback') await expect(h).toContainText('keyphrase label');
       else await expect(h).not.toContainText('keyphrase label');
     }
+    // Both models are now saved, so a reload no longer shows the download notice.
+    await page.reload();
+    await expect(page.locator('#app')).toHaveAttribute('data-ready', 'true');
+    await expect(page.locator('.download-notice')).toBeHidden();
   });
 });

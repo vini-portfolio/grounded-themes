@@ -1,5 +1,5 @@
 // The Explore views: Insights tiles and the semantic map, with a table as the map's text alternative.
-import { FALLBACK_MARKER, insightTiles, insightTotals, mapLayout } from '../explore-model.js';
+import { FALLBACK_MARKER, insightTiles, insightTotals, isKeyphraseLabel, mapLayout } from '../explore-model.js';
 import { h } from './dom.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -12,9 +12,6 @@ function s(tag, attrs = {}, children = []) {
   for (const c of children) el.append(typeof c === 'string' ? document.createTextNode(c) : c);
   return el;
 }
-
-/** True when a theme's name was built from keyphrases rather than by the label model. */
-export const isKeyphraseLabel = (theme) => theme.fallback || theme.labelSource === 'fallback' || theme.labelSource === 'keyphrase';
 
 /** A theme name with the fallback marker when the name came from keyphrases. */
 export function themeName(theme, tag = 'span', attrs = {}) {

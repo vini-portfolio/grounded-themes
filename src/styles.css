@@ -38,7 +38,8 @@
   --error-bg: #fff5f5;
   --error-border: #c4202b;
 
-  /* Theme colors on the map: each has at least 3:1 contrast with --surface. */
+  /* Theme colors on the map: each has at least 4.5:1 contrast with --surface (and with the
+     --surface-colored numbers drawn on them). */
   --theme-0: #0b5cad;
   --theme-1: #b35900;
   --theme-2: #1a7f37;

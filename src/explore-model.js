@@ -8,6 +8,27 @@ export function downloadSizeText(bytes = MODEL_DOWNLOAD_BYTES) {
   return `about ${Math.round(bytes / 1048576)} MB`;
 }
 
+/**
+ * True when the browser cache holds every model the app needs: at least one
+ * ONNX file for each model at its pinned revision (encoder and decoder for a
+ * sequence-to-sequence model). A partly saved set still means a big download.
+ * @param {string[]} urls cached request URLs
+ * @param {{id: string, revision: string, kind?: string}[]} models
+ */
+export function modelsCached(urls, models) {
+  return models.every((m) => {
+    // The hub may serve /resolve/<rev>/ from /api/resolve-cache/models/<id>/<rev>/.
+    const paths = [`/${m.id}/resolve/${m.revision}/`, `/api/resolve-cache/models/${m.id}/${m.revision}/`];
+    const onnx = urls.filter((u) => paths.some((p) => u.includes(p)) && /\.onnx(_data)?$/.test(u.split('?')[0]));
+    if (m.kind === 'seq2seq') return ['encoder', 'decoder'].every((part) => onnx.some((u) => u.includes(part)));
+    return onnx.length > 0;
+  });
+}
+
+/** True when a theme's name was built from keyphrases rather than by the label model. */
+export const isKeyphraseLabel = (theme) =>
+  theme.fallback === true || theme.labelSource === 'fallback' || theme.labelSource === 'keyphrase';
+
 /** The marker shown next to a theme name that came from keyphrases instead of the label model. */
 export const FALLBACK_MARKER = 'keyphrase label';
 
@@ -21,7 +42,7 @@ export function insightTiles(themes, noteCount) {
     .map((theme, index) => ({
       index,
       label: theme.label,
-      fallback: theme.labelSource === 'fallback' || theme.labelSource === 'keyphrase',
+      fallback: isKeyphraseLabel(theme),
       count: theme.noteIndexes.length,
       share: noteCount ? theme.noteIndexes.length / noteCount : 0,
       keyphrases: theme.keyphrases.slice(0, 5),

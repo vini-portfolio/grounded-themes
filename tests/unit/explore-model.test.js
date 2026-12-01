@@ -5,6 +5,8 @@ import {
   downloadSizeText,
   insightTiles,
   insightTotals,
+  isKeyphraseLabel,
+  modelsCached,
   mapLayout,
 } from '../../src/explore-model.js';
 
@@ -76,5 +78,47 @@ describe('map layout', () => {
   it('handles all notes at one point', () => {
     const { points } = mapLayout([[1, 1], [1, 1]], [{ noteIndexes: [0, 1] }]);
     expect(points.every((p) => Number.isFinite(p.x) && Number.isFinite(p.y))).toBe(true);
+  });
+});
+
+describe('keyphrase label marker', () => {
+  it('marks names that failed their checks or came without the label model, and nothing else', () => {
+    expect(isKeyphraseLabel({ labelSource: 'fallback' })).toBe(true);
+    expect(isKeyphraseLabel({ labelSource: 'keyphrase' })).toBe(true);
+    expect(isKeyphraseLabel({ fallback: true })).toBe(true);
+    expect(isKeyphraseLabel({ labelSource: 'generated' })).toBe(false);
+    expect(isKeyphraseLabel({ labelSource: 'generated-retry' })).toBe(false);
+  });
+});
+
+describe('models cached', () => {
+  const embed = { id: 'Xenova/bge-small-en-v1.5', revision: 'abc' };
+  const label = { id: 'Xenova/flan-t5-base', revision: 'def', kind: 'seq2seq' };
+  const base = 'https://huggingface.co';
+  const embedOnnx = `${base}/Xenova/bge-small-en-v1.5/resolve/abc/onnx/model_quantized.onnx`;
+  const enc = `${base}/Xenova/flan-t5-base/resolve/def/onnx/encoder_model_quantized.onnx`;
+  const dec = `${base}/Xenova/flan-t5-base/resolve/def/onnx/decoder_model_merged_quantized.onnx`;
+
+  it('needs every model saved, encoder and decoder included', () => {
+    expect(modelsCached([embedOnnx, enc, dec], [embed, label])).toBe(true);
+    expect(modelsCached([embedOnnx], [embed, label])).toBe(false);
+    expect(modelsCached([embedOnnx, enc], [embed, label])).toBe(false);
+    expect(modelsCached([`${base}/Xenova/bge-small-en-v1.5/resolve/abc/config.json`, enc, dec], [embed, label])).toBe(false);
+  });
+
+  it('accepts the hub's resolve-cache form of the same files', () => {
+    const rc = (u) => u.replace('/Xenova/flan-t5-base/resolve/def/', '/api/resolve-cache/models/Xenova/flan-t5-base/def/');
+    expect(modelsCached([embedOnnx, rc(enc), rc(dec)], [embed, label])).toBe(true);
+  });
+
+  it('ignores files from another revision', () => {
+    expect(modelsCached([embedOnnx.replace('/abc/', '/old/'), enc, dec], [embed, label])).toBe(false);
+  });
+});
+
+describe('privacy page', () => {
+  it('states the same download size as the app', async () => {
+    const html = readFileSync('privacy.html', 'utf8');
+    expect(html).toContain(`<span id="download-size">${downloadSizeText()}</span>`);
   });
 });
