@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, withFiller } from './fixtures.js';
+import { expect, test, withFiller, ownNotes } from './fixtures.js';
 
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
@@ -49,7 +49,7 @@ test('the page reflows at 320 px without sideways scrolling, even with a long un
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto('/');
   const long = `https://example.com/${'a'.repeat(200)}`;
-  await page.getByLabel('Paste notes').fill(withFiller([long, 'short note about bread', 'another note about cakes']).join('\n'));
+  await (await ownNotes(page)).fill(withFiller([long, 'short note about bread', 'another note about cakes']).join('\n'));
   await page.getByRole('button', { name: 'Find themes' }).click();
   await expect(page.locator('#app')).toHaveAttribute('data-themes', /\d+/, { timeout: 120_000 });
   await page.getByRole('button', { name: long }).click();

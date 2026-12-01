@@ -219,6 +219,8 @@ async function runUiOnce(page, texts, pid) {
   );
   const stop = sampleMemory(pid);
   const t0 = Date.now();
+  const own = page.getByRole('button', { name: 'Paste or import your own' });
+  if ((await own.getAttribute('aria-expanded')) !== 'true') await own.click();
   await page.getByLabel('Paste notes').fill(texts.join('\n'));
   // Typing the text into the box is the browser's own work, not the app's:
   // record it separately and measure the app's blocking from the click on.

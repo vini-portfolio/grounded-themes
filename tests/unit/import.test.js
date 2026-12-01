@@ -89,7 +89,7 @@ describe('exports', () => {
   it('the Markdown summary holds every note and label, marks fallbacks and escapes Markdown', () => {
     const md = summaryMarkdown(run);
     expect(md).toContain('## Pricing questions\n');
-    expect(md).toContain('## Scones and sell (named from keywords)');
+    expect(md).toContain('## Scones and sell (keyphrase label)');
     expect(md).toContain('- Price of \\*pies\\* is high');
     expect(md).toContain('- Cake \\# sizes');
     expect(md).toContain('- Scones sell out');

@@ -79,9 +79,16 @@ export function withFiller(lines) {
   return count >= 8 ? lines : [...lines, ...FILLER.slice(0, 8 - count)];
 }
 
+/** Opens the "Paste or import your own" form if it is closed; returns the paste box. */
+export async function ownNotes(page) {
+  const open = page.getByRole('button', { name: 'Paste or import your own' });
+  if ((await open.getAttribute('aria-expanded')) !== 'true') await open.click();
+  return page.getByLabel('Paste notes');
+}
+
 /** Pastes notes (padded to the minimum), runs, and waits for the embedding result. */
 export async function embedNotes(page, lines) {
-  await page.getByLabel('Paste notes').fill(withFiller(lines).join('\n'));
+  await (await ownNotes(page)).fill(withFiller(lines).join('\n'));
   await page.getByRole('button', { name: 'Find themes' }).click();
   await expect(page.locator('#app')).toHaveAttribute('data-embedded', /\d+/, { timeout: 120_000 });
 }
