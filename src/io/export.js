@@ -3,7 +3,8 @@
 // Markdown summary.
 import { BOARD_VERSION } from './import.js';
 
-const FALLBACK_SOURCES = new Set(['fallback']);
+// Names built from keyphrases: the label model's names failed their checks, or it didn't run.
+const FALLBACK_SOURCES = new Set(['fallback', 'keyphrase']);
 
 /**
  * @param {{
@@ -47,10 +48,10 @@ export function summaryMarkdown(run) {
   L.push(`Created ${run.createdAt} in the browser.`);
   L.push(`Models: ${run.models.embedding} (embeddings)${run.models.label ? `, ${run.models.label} (theme names)` : ''}.`);
   if (run.themes.some((t) => FALLBACK_SOURCES.has(t.labelSource))) {
-    L.push('Themes marked "named from keywords" got their name from keyphrases because no generated name passed the checks.');
+    L.push('Themes marked "keyphrase label" got their name from keyphrases instead of the label model.');
   }
   for (const t of run.themes) {
-    const marker = FALLBACK_SOURCES.has(t.labelSource) ? ' (named from keywords)' : '';
+    const marker = FALLBACK_SOURCES.has(t.labelSource) ? ' (keyphrase label)' : '';
     L.push('', `## ${mdText(t.label)}${marker}`, '');
     L.push(`${t.noteIndexes.length} ${t.noteIndexes.length === 1 ? 'note' : 'notes'}. Keyphrases: ${t.keyphrases.map(mdText).join(', ')}.`, '');
     for (const i of t.noteIndexes) L.push(`- ${mdText(run.notes[i].text)}`);

@@ -37,6 +37,17 @@
   --warn-border: #9a6700;
   --error-bg: #fff5f5;
   --error-border: #c4202b;
+
+  /* Theme colors on the map: each has at least 4.5:1 contrast with --surface (and with the
+     --surface-colored numbers drawn on them). */
+  --theme-0: #0b5cad;
+  --theme-1: #b35900;
+  --theme-2: #1a7f37;
+  --theme-3: #b31d28;
+  --theme-4: #6639ba;
+  --theme-5: #0e7c86;
+  --theme-6: #7d6200;
+  --theme-7: #b0347d;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -58,6 +69,14 @@
     --error-bg: #3a1618;
     --error-border: #ff7b72;
     --shadow: none;
+    --theme-0: #79b8ff;
+    --theme-1: #ffa657;
+    --theme-2: #56d364;
+    --theme-3: #ff7b72;
+    --theme-4: #d2a8ff;
+    --theme-5: #39c5cf;
+    --theme-6: #e3b341;
+    --theme-7: #ff9bce;
   }
 }
 
@@ -128,15 +147,19 @@ p {
 }
 
 /* Start: sample or own notes */
-.choices {
-  display: grid;
-  gap: var(--space-4);
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
 }
 
-@media (min-width: 48rem) {
-  .choices {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-  }
+.own-notes {
+  margin-top: var(--space-4);
+}
+
+.own-notes[hidden] {
+  display: none;
 }
 
 .card {
@@ -560,4 +583,179 @@ input[type='file']::file-selector-button {
 
 .prose code {
   font-size: 0.95em;
+}
+
+/* Explore views */
+.explore {
+  margin: var(--space-6) 0;
+}
+
+.explore[hidden] {
+  display: none;
+}
+
+.explore-view {
+  margin-top: var(--space-6);
+}
+
+.tiles {
+  list-style: none;
+  padding: 0;
+  margin: var(--space-3) 0 0;
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+}
+
+.tile {
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+  padding: var(--space-3) var(--space-4);
+}
+
+.tile h4 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-md);
+  overflow-wrap: anywhere;
+}
+
+.tile-figure {
+  margin: 0 0 var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.tile-count {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.share-bar {
+  height: var(--space-2);
+  background: var(--surface-muted);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  margin-bottom: var(--space-2);
+}
+
+.share-bar span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.map-wrap {
+  display: grid;
+  gap: var(--space-4);
+  align-items: start;
+}
+
+@media (min-width: 48rem) {
+  .map-wrap {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+}
+
+.map {
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+}
+
+.map-bg {
+  fill: var(--surface);
+}
+
+.map .pt {
+  fill-opacity: 0.85;
+}
+
+.map .centroid-bg {
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+
+.map .centroid text {
+  fill: var(--surface);
+  font: 700 13px var(--font-body);
+}
+
+.c0 { fill: var(--theme-0); background: var(--theme-0); }
+.c1 { fill: var(--theme-1); background: var(--theme-1); }
+.c2 { fill: var(--theme-2); background: var(--theme-2); }
+.c3 { fill: var(--theme-3); background: var(--theme-3); }
+.c4 { fill: var(--theme-4); background: var(--theme-4); }
+.c5 { fill: var(--theme-5); background: var(--theme-5); }
+.c6 { fill: var(--theme-6); background: var(--theme-6); }
+.c7 { fill: var(--theme-7); background: var(--theme-7); }
+
+.map-legend {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.map-legend li {
+  display: flex;
+  gap: var(--space-2);
+  align-items: baseline;
+  overflow-wrap: anywhere;
+}
+
+.swatch {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  border-radius: var(--radius-pill);
+  color: var(--surface);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.map-details {
+  margin-top: var(--space-4);
+}
+
+.map-details summary {
+  cursor: pointer;
+  min-height: var(--target);
+  display: flex;
+  align-items: center;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.map-table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: var(--text-sm);
+}
+
+.map-table caption {
+  text-align: left;
+  color: var(--text-muted);
+  padding-bottom: var(--space-2);
+}
+
+.map-table th,
+.map-table td {
+  text-align: left;
+  vertical-align: top;
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--border-subtle);
+  overflow-wrap: anywhere;
+}
+
+.map-table .num {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }

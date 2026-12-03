@@ -1,4 +1,4 @@
-import { embedNotes, expect, SAMPLE_LINES, test, withFiller } from './fixtures.js';
+import { embedNotes, expect, SAMPLE_LINES, test, withFiller, ownNotes } from './fixtures.js';
 
 test.describe('paste and compare notes', () => {
   test('turns each non-empty pasted line into a note', async ({ page }) => {
@@ -71,7 +71,7 @@ test.describe('paste and compare notes', () => {
   test('note buttons stay disabled until their embeddings are ready', async ({ page }) => {
     await page.goto('/');
     await embedNotes(page, ['first note about billing', 'second note about invoices']);
-    await page.getByLabel('Paste notes').fill(withFiller(['third note about refunds', 'fourth note about receipts']).join('\n'));
+    await (await ownNotes(page)).fill(withFiller(['third note about refunds', 'fourth note about receipts']).join('\n'));
     // Start the run and read the note buttons in the same task, before any
     // embedding result can arrive.
     const disabled = await page.evaluate(() => {

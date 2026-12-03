@@ -66,14 +66,16 @@ Authors travel with the board export. They're never shown in the interface or in
 
 How the earlier prototype's features carry over to this rebuild (decided 2026-11-29):
 
-| Prototype feature | Decision | In this app |
-|---|---|---|
-| Canvas with editing (sticky notes you move and edit) | Drop | Themes are shown as cards. |
-| Insights tiles with contributor breakdown | Change | Each theme card shows its note count and keyphrases, with no per-contributor breakdown. |
-| Semantic map | Keep | Planned for the Explore views, with a table of notes by theme as its text alternative. |
-| Import / download | Keep | JSON board and CSV import, and JSON and Markdown export, in a new versioned format. Old prototype boards aren't read. |
-| Screenshot | Drop | The JSON and Markdown exports replace it. |
-| Saving a board in the browser | Export only | "Download board (JSON)" saves a file you can import later. Nothing is kept in the browser. |
+| Prototype feature | Decision | In this app | Works on production |
+|---|---|---|---|
+| Canvas with editing (sticky notes you move and edit) | Drop | Themes are shown as cards. | n/a |
+| Insights tiles with contributor breakdown | Change | "Explore results" opens Insights: one tile per theme with its note count, share of all notes and keyphrases. No per-contributor breakdown. | Not checked yet |
+| Semantic map | Keep | "Explore results" opens the semantic map: each note as a dot colored by theme, numbered theme centers and a key, plus "Show the map as a table" listing every note, its theme and its position. | Not checked yet |
+| Import / download | Keep | JSON board and CSV import, and JSON and Markdown export, in a new versioned format. Old prototype boards aren't read. | Not checked yet |
+| Screenshot | Drop | The JSON and Markdown exports replace it. | n/a |
+| Saving a board in the browser | Export only | "Download board (JSON)" saves a file you can import later. Nothing is kept in the browser. | Not checked yet |
+
+Theme names built from keyphrases (when the label model's names fail their checks, or the model can't run) carry a "keyphrase label" marker on the theme cards, in Insights, in the map's key and table, and in the Markdown summary. The last column is filled in after each release by trying every kept feature on the production site.
 
 ## Accessibility
 

@@ -2,7 +2,7 @@
 // exports, the privacy page and clearing stored data.
 import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, storedNoteText, test, withFiller } from './fixtures.js';
+import { expect, storedNoteText, test, withFiller, ownNotes } from './fixtures.js';
 
 const fixture = (name) => new URL(`../fixtures/import/${name}`, import.meta.url).pathname;
 const notesBox = (page) => page.getByLabel('Paste notes');
@@ -16,6 +16,7 @@ async function run(page) {
 test.describe('your notes', () => {
   test('imports a JSON board and a CSV into the text box, one note per line', async ({ page }) => {
     await page.goto('/');
+    await ownNotes(page);
     await fileInput(page).setInputFiles(fixture('board.json'));
     await expect(page.locator('#import-status')).toHaveText(/Imported 10 notes from board\.json/);
     expect((await notesBox(page).inputValue()).split('\n')).toHaveLength(10);
@@ -34,6 +35,7 @@ test.describe('your notes', () => {
   ]) {
     test(`rejects ${name} with a specific message and imports nothing`, async ({ page }) => {
       await page.goto('/');
+    await ownNotes(page);
       await notesBox(page).fill('kept text');
       await fileInput(page).setInputFiles(fixture(name));
       await expect(page.getByRole('alert')).toHaveText(message);
@@ -44,12 +46,14 @@ test.describe('your notes', () => {
 
   test('rejects a file over 2 MB', async ({ page }) => {
     await page.goto('/');
+    await ownNotes(page);
     await fileInput(page).setInputFiles({ name: 'big.csv', mimeType: 'text/csv', buffer: Buffer.alloc(2 * 1024 * 1024 + 1, 'a') });
     await expect(page.getByRole('alert')).toHaveText(/limit is 2 MB/);
   });
 
   test('shows imported markup as text and runs none of it', async ({ page }) => {
     await page.goto('/');
+    await ownNotes(page);
     await fileInput(page).setInputFiles(fixture('xss.csv'));
     await run(page);
     await expect(page.getByRole('button', { name: '<script>window.__xss=1</script>' })).toBeVisible();
@@ -58,6 +62,7 @@ test.describe('your notes', () => {
 
   test('refuses to start a run below 8 or above 500 notes, saying which limit', async ({ page }) => {
     await page.goto('/');
+    await ownNotes(page);
     await notesBox(page).fill(Array.from({ length: 7 }, (_, i) => `note ${i}`).join('\n'));
     await page.getByRole('button', { name: 'Find themes' }).click();
     await expect(page.getByRole('status')).toHaveText('Add at least 8 notes, one per line (you have 7).');
@@ -69,6 +74,7 @@ test.describe('your notes', () => {
 
   test('exports the board as JSON and a Markdown summary with every note and theme name', async ({ page }) => {
     await page.goto('/');
+    await ownNotes(page);
     await fileInput(page).setInputFiles(fixture('notes.csv'));
     await run(page);
     const themes = await page.evaluate(() => window.__gtState.themes.map((t) => t.label));
@@ -96,6 +102,7 @@ test.describe('your notes', () => {
   test('keeps no note text in localStorage, IndexedDB or Cache Storage', async ({ page }) => {
     const marker = 'quetzal-marker-5521';
     await page.goto('/');
+    await ownNotes(page);
     await notesBox(page).fill(withFiller([`${marker} first note`, `${marker} second note`]).join('\n'));
     await run(page);
     await page.reload();
@@ -105,6 +112,7 @@ test.describe('your notes', () => {
 
   test('"Clear my data and models" asks first, then leaves nothing stored', async ({ page }) => {
     await page.goto('/');
+    await ownNotes(page);
     await notesBox(page).fill(withFiller([]).join('\n'));
     await run(page);
     expect(await page.evaluate(async () => (await caches.keys()).length)).toBeGreaterThan(0);
@@ -127,6 +135,7 @@ test.describe('your notes', () => {
 
   test('the privacy page states what is stored and fetched, and passes axe', async ({ page }) => {
     await page.goto('/');
+    await ownNotes(page);
     await page.getByRole('link', { name: 'Privacy' }).click();
     await expect(page).toHaveTitle('Privacy · Grounded Themes');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Privacy');

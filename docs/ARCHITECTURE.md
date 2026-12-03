@@ -45,7 +45,7 @@ A label model, when one is configured, proposes each theme's name. The model is 
 | Relevance | Cosine similarity between the label's embedding and the theme centroid is at least `RELEVANCE_THRESHOLD` | 0.7 |
 | Vocabulary grounding | At least one content word of the label appears in the theme's notes or keyphrases (plurals match) | — |
 
-A rejected proposal is retried with the next prompt template, up to `MAX_LABEL_ATTEMPTS` generations in total (2). If none passes, the theme gets the fallback "Keyphrase 1 and keyphrase 2" (at most 5 words), flagged as a fallback. The interface marks it "named from keywords".
+A rejected proposal is retried with the next prompt template, up to `MAX_LABEL_ATTEMPTS` generations in total (2). If none passes, the theme gets the fallback "Keyphrase 1 and keyphrase 2" (at most 5 words), flagged as a fallback. The interface marks it "keyphrase label" in every view.
 
 If two labels' embeddings reach `UNIQUENESS_THRESHOLD` (0.85), the smaller theme's label is replaced. The replacement is a fallback built from that theme's top keyphrases that share no word with the other label, and it is recorded in the label stage event.
 

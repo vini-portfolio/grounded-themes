@@ -7,6 +7,9 @@ import { MAX_FILE_BYTES, MAX_NOTES, MIN_NOTES, noteCountProblem } from './io/lim
 import { parsePastedNotes } from './io/paste.js';
 import { nearestNeighbors } from './similarity.js';
 import { h, replace } from './ui/dom.js';
+import { exploreViews, themeName } from './ui/explore.js';
+import { downloadSizeText, modelsCached } from './explore-model.js';
+import { EMBEDDING_MODEL, LABEL_MODEL } from './worker/runtime-config.js';
 import { debug } from './debug.js';
 import { notes as sampleNotes } from '../data/sample.json';
 
@@ -161,7 +164,36 @@ function exportRun() {
   return { notes: state.notes, themes: state.themes, models: state.models, createdAt: state.createdAt };
 }
 const stamp = () => (state.createdAt ?? new Date().toISOString()).slice(0, 16).replace(/[:T]/g, '-');
+// "Explore results" opens the Insights and map views for the current run.
+const exploreSection = h('section', { class: 'explore', id: 'explore', 'aria-labelledby': 'explore-heading', hidden: true });
+const exploreButton = h(
+  'button',
+  { type: 'button', class: 'secondary', 'aria-expanded': 'false', 'aria-controls': 'explore', onclick: () => toggleExplore() },
+  ['Explore results'],
+);
+function toggleExplore(open = exploreSection.hidden) {
+  exploreButton.setAttribute('aria-expanded', String(open));
+  if (!open) {
+    exploreSection.hidden = true;
+    return;
+  }
+  const project = state.events.find((e) => e.stage === 'project');
+  replace(
+    exploreSection,
+    h('h2', { id: 'explore-heading', tabindex: '-1' }, ['Explore results']),
+    ...exploreViews({ notes: state.notes, themes: state.themes, coordinates: project?.payload.coordinates ?? null }),
+  );
+  exploreSection.hidden = false;
+  exploreSection.querySelector('h2').focus();
+}
+function resetExplore() {
+  exploreButton.setAttribute('aria-expanded', 'false');
+  exploreSection.hidden = true;
+  replace(exploreSection);
+}
+
 const exportBar = h('div', { class: 'export-bar', hidden: true }, [
+  exploreButton,
   h('button', { type: 'button', class: 'secondary', onclick: () => download(`grounded-themes-${stamp()}.json`, boardJson(exportRun()), 'application/json') }, [
     'Download board (JSON)',
   ]),
@@ -172,7 +204,7 @@ const exportBar = h('div', { class: 'export-bar', hidden: true }, [
 
 // The benchmark's measured download size for both models (docs/benchmarks).
 const downloadNotice = h('p', { class: 'download-notice' }, [
-  'The first run downloads about 320 MB of language models. After that they are saved in this browser, and nothing you paste is uploaded.',
+  `The first run downloads ${downloadSizeText()} of language models. After that they are saved in this browser, and nothing you paste is uploaded.`,
 ]);
 // Loads the demo sample in one click and runs it.
 const sampleButton = h(
@@ -187,6 +219,38 @@ const sampleButton = h(
     },
   },
   ['Run on the sample'],
+);
+
+// The secondary action opens the paste and import form.
+const ownPanel = h('div', { class: 'card own-notes', id: 'own-notes', hidden: true }, [
+  h('h3', {}, ['Your notes']),
+  h('label', { for: 'notes-input' }, ['Paste notes']),
+  h('p', { id: 'notes-hint', class: 'hint' }, [`One note per line, ${MIN_NOTES} to ${MAX_NOTES} notes.`]),
+  input,
+  h('label', { for: 'notes-file' }, ['Or import a file']),
+  h('p', { id: 'import-hint', class: 'hint' }, [
+    `A .json board or a .csv with a "text" column, up to ${MAX_FILE_BYTES / 1048576} MB. `,
+    h('a', { href: 'https://github.com/vini-portfolio/grounded-themes#import-formats' }, ['File formats']),
+  ]),
+  fileInput,
+  importStatus,
+  runButton,
+]);
+const ownButton = h(
+  'button',
+  {
+    type: 'button',
+    class: 'secondary',
+    'aria-expanded': 'false',
+    'aria-controls': 'own-notes',
+    onclick: () => {
+      const open = ownPanel.hidden;
+      ownPanel.hidden = !open;
+      ownButton.setAttribute('aria-expanded', String(open));
+      if (open) input.focus();
+    },
+  },
+  ['Paste or import your own'],
 );
 
 function showError(error) {
@@ -236,13 +300,8 @@ function renderThemes() {
       state.themes.map((theme, t) =>
         h('li', { class: 'theme' }, [
           h('div', { class: 'theme-header' }, [
-            h('h3', { id: `theme-${t}` }, [
-              theme.label,
-              // A generated name that failed its checks was replaced by keywords: say so.
-              theme.labelSource === 'fallback'
-                ? h('span', { class: 'label-note' }, [h('span', { class: 'visually-hidden' }, [', ']), 'named from keywords'])
-                : null,
-            ]),
+            // A generated name that failed its checks was replaced by keyphrases: themeName says so.
+            themeName(theme, 'h3', { id: `theme-${t}` }),
             h('span', { class: 'count' }, [`${theme.noteIndexes.length} ${theme.noteIndexes.length === 1 ? 'note' : 'notes'}`]),
           ]),
           theme.keyphrases.length
@@ -362,6 +421,7 @@ async function run(trigger) {
   delete app.dataset.notesRendered;
   replace(themesPanel);
   exportBar.hidden = true;
+  resetExplore();
   themesPanel.setAttribute('aria-busy', 'true');
   setBusy(true);
   status.textContent = 'Loading the model…';
@@ -431,39 +491,26 @@ if (webAssemblySupported()) {
     workspace,
     h('section', { class: 'start', 'aria-labelledby': 'start-heading' }, [
       h('h2', { id: 'start-heading', class: 'visually-hidden' }, ['Choose your notes']),
-      h('div', { class: 'choices' }, [
-        h('div', { class: 'card' }, [
-          h('h3', {}, ['Try the sample']),
-          h('p', { class: 'hint' }, [`${sampleNotes.length} notes from a bakery menu brainstorm.`]),
-          sampleButton,
-        ]),
-        h('div', { class: 'card' }, [
-          h('h3', {}, ['Use your own notes']),
-          h('label', { for: 'notes-input' }, ['Paste notes']),
-          h('p', { id: 'notes-hint', class: 'hint' }, [`One note per line, ${MIN_NOTES} to ${MAX_NOTES} notes.`]),
-          input,
-          h('label', { for: 'notes-file' }, ['Or import a file']),
-          h('p', { id: 'import-hint', class: 'hint' }, [
-            `A .json board or a .csv with a "text" column, up to ${MAX_FILE_BYTES / 1048576} MB. `,
-            h('a', { href: 'https://github.com/vini-portfolio/grounded-themes#import-formats' }, ['File formats']),
-          ]),
-          fileInput,
-          importStatus,
-          runButton,
-        ]),
-      ]),
+      h('div', { class: 'actions' }, [sampleButton, ownButton]),
+      h('p', { class: 'hint' }, [`The sample is ${sampleNotes.length} notes from a bakery menu brainstorm.`]),
+      ownPanel,
       downloadNotice,
     ]),
     h('div', { class: 'progress-area' }, [h('div', { class: 'progress-row' }, [progressBar, stepText]), status]),
     errorBox,
     exportBar,
+    exploreSection,
     themesPanel,
   );
-  // The download notice only matters until the model is saved in this browser.
+  // The download notice only matters until every model is saved in this browser.
   if ('caches' in window) {
     caches
       .has('transformers-cache')
-      .then(async (has) => has && (await (await caches.open('transformers-cache')).keys()).length > 0)
+      .then(async (has) => {
+        if (!has) return false;
+        const urls = (await (await caches.open('transformers-cache')).keys()).map((r) => r.url);
+        return modelsCached(urls, [EMBEDDING_MODEL, LABEL_MODEL].filter(Boolean));
+      })
       .then((cached) => {
         if (cached) downloadNotice.hidden = true;
       })
@@ -485,7 +532,7 @@ app.dataset.ready = 'true';
 const clearDialog = h('dialog', { class: 'confirm', 'aria-labelledby': 'clear-title' }, [
   h('h2', { id: 'clear-title' }, ['Clear your data and models?']),
   h('p', {}, [
-    'This removes everything this site stores in your browser, including the saved language models. Your notes are never stored, so there is nothing else to remove. The next run downloads the models again (about 320 MB).',
+    `This removes everything this site stores in your browser, including the saved language models. Your notes are never stored, so there is nothing else to remove. The next run downloads the models again (${downloadSizeText()}).`,
   ]),
   h('div', { class: 'dialog-actions' }, [
     h('button', { type: 'button', class: 'secondary', onclick: () => clearDialog.close() }, ['Cancel']),

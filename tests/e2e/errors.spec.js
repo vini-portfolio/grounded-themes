@@ -1,9 +1,9 @@
-import { embedNotes, expect, test, withFiller } from './fixtures.js';
+import { embedNotes, expect, test, withFiller, ownNotes } from './fixtures.js';
 
 const NOTES = ['first note about billing', 'second note about invoices', 'third note about refunds'];
 
 async function paste(page) {
-  await page.getByLabel('Paste notes').fill(withFiller(NOTES).join('\n'));
+  await (await ownNotes(page)).fill(withFiller(NOTES).join('\n'));
 }
 
 test.describe('failure handling', () => {
