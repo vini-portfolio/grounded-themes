@@ -61,9 +61,27 @@ export const test = withConsole.extend({
 export const coldTest = withConsole;
 export { expect };
 
-/** Pastes notes, runs, and waits for the embedding result. */
+// A run needs at least 8 notes; tests that need fewer of their own add these.
+export const FILLER = [
+  'Filler note about opening hours',
+  'Filler note about parking near the shop',
+  'Filler note about the loyalty card',
+  'Filler note about gift wrapping',
+  'Filler note about the website menu',
+  'Filler note about card payments',
+  'Filler note about the seating area',
+  'Filler note about holiday closures',
+];
+
+/** Lines padded with filler notes to the 8-note minimum. */
+export function withFiller(lines) {
+  const count = lines.filter((l) => l.trim()).length;
+  return count >= 8 ? lines : [...lines, ...FILLER.slice(0, 8 - count)];
+}
+
+/** Pastes notes (padded to the minimum), runs, and waits for the embedding result. */
 export async function embedNotes(page, lines) {
-  await page.getByLabel('Paste notes').fill(lines.join('\n'));
+  await page.getByLabel('Paste notes').fill(withFiller(lines).join('\n'));
   await page.getByRole('button', { name: 'Find themes' }).click();
   await expect(page.locator('#app')).toHaveAttribute('data-embedded', /\d+/, { timeout: 120_000 });
 }
@@ -79,3 +97,35 @@ export const SAMPLE_LINES = [
   'Support replied quickly and solved my refund',
   'The chat agent was friendly and fixed the billing error',
 ];
+
+/**
+ * Lists where `marker` appears in this site's browser storage: localStorage
+ * keys and values, any IndexedDB database (the app should create none), and
+ * Cache Storage URLs and bodies (bodies under 5 MB are read as text; the
+ * model files are larger and are binary).
+ */
+export async function storedNoteText(page, marker) {
+  return page.evaluate(async (m) => {
+    const hits = [];
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const k = localStorage.key(i);
+      if (`${k}${localStorage.getItem(k)}`.includes(m)) hits.push(`localStorage ${k}`);
+    }
+    for (const db of (await indexedDB.databases()) ?? []) hits.push(`IndexedDB ${db.name}`);
+    let scanned = 0;
+    for (const name of await caches.keys()) {
+      const cache = await caches.open(name);
+      for (const req of await cache.keys()) {
+        if (req.url.includes(m)) hits.push(`cache URL ${req.url}`);
+        const blob = await (await cache.match(req)).blob();
+        if (blob.size < 5_000_000) {
+          scanned += 1;
+          if ((await blob.text()).includes(m)) hits.push(`cache body ${req.url}`);
+        }
+      }
+    }
+    // The tokenizer and config files are small, so a real scan reads some bodies.
+    if (scanned === 0) hits.push('no cache body was scanned');
+    return hits;
+  }, marker);
+}

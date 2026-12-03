@@ -135,11 +135,12 @@ p {
 
 @media (min-width: 48rem) {
   .choices {
-    grid-template-columns: 1fr 2fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
   }
 }
 
 .card {
+  min-width: 0; /* let grid cards shrink below their content's width (320 px reflow) */
   background: var(--surface);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius);
@@ -462,4 +463,101 @@ button[aria-disabled='true'] {
   * {
     transition: none !important;
   }
+}
+
+/* Import and export */
+input[type='file'] {
+  font: inherit;
+  width: 100%;
+  min-width: 0;
+}
+
+input[type='file']::file-selector-button {
+  font: inherit;
+  min-height: var(--target);
+  margin-right: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius);
+  border: 1px solid var(--accent);
+  background: transparent;
+  color: var(--accent);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.export-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin: var(--space-4) 0;
+}
+
+.export-bar[hidden] {
+  display: none;
+}
+
+/* Footer and the clear-data confirmation */
+.site-footer {
+  max-width: 52rem;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-4) var(--space-8);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+  border-top: 1px solid var(--border-subtle);
+  font-size: var(--text-sm);
+}
+
+.site-footer a,
+.link-button,
+.prose a {
+  color: var(--accent);
+}
+
+.link-button {
+  background: none;
+  border: none;
+  padding: var(--space-2) 0;
+  min-height: var(--target);
+  text-decoration: underline;
+  font-size: inherit;
+}
+
+.confirm {
+  max-width: 32rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  padding: var(--space-6);
+}
+
+.confirm::backdrop {
+  background: rgb(0 0 0 / 0.45);
+}
+
+.dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+/* Text pages (privacy) */
+.prose {
+  max-width: 44rem;
+}
+
+.prose h2 {
+  margin-top: var(--space-6);
+}
+
+.prose li {
+  margin-bottom: var(--space-2);
+}
+
+.prose code {
+  font-size: 0.95em;
 }

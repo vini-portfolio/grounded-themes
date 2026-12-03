@@ -31,6 +31,7 @@ test.describe('@privacy network behavior', () => {
         expect(isCode && !/\.(onnx|json|txt)$/.test(url.pathname), `code from ${url.href}`).toBe(false);
         expect(MODEL_HOSTS.some((rx) => rx.test(url.host)), `unexpected host ${url.host}`).toBe(true);
       }
+      expect(url.pathname.startsWith('/_vercel/'), `analytics request ${url.href}`).toBe(false);
       expect(r.url().includes(MARKER), `note text in URL ${r.url()}`).toBe(false);
       expect((r.postData() ?? '').includes(MARKER), `note text in body of ${r.url()}`).toBe(false);
     }

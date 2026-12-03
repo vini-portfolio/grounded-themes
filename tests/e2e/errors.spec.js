@@ -1,9 +1,9 @@
-import { embedNotes, expect, test } from './fixtures.js';
+import { embedNotes, expect, test, withFiller } from './fixtures.js';
 
 const NOTES = ['first note about billing', 'second note about invoices', 'third note about refunds'];
 
 async function paste(page) {
-  await page.getByLabel('Paste notes').fill(NOTES.join('\n'));
+  await page.getByLabel('Paste notes').fill(withFiller(NOTES).join('\n'));
 }
 
 test.describe('failure handling', () => {
@@ -24,7 +24,7 @@ test.describe('failure handling', () => {
     expect(errors.some((e) => e.includes('Grounded Themes: network'))).toBe(true);
     await context.unroute('https://huggingface.co/**', block);
     await alert.getByRole('button', { name: 'Retry' }).click();
-    await expect(page.locator('#app')).toHaveAttribute('data-embedded', '3', { timeout: 120_000 });
+    await expect(page.locator('#app')).toHaveAttribute('data-embedded', '8', { timeout: 120_000 });
     expect(dialogs).toBe(0);
   });
 
@@ -34,14 +34,14 @@ test.describe('failure handling', () => {
     // the way a full device does.
     await page.evaluate(() => window.__gtInjectFault('quota'));
     await embedNotes(page, NOTES);
-    await expect(page.locator('#app')).toHaveAttribute('data-embedded', '3');
+    await expect(page.locator('#app')).toHaveAttribute('data-embedded', '8');
     await expect(page.getByRole('alert')).toContainText("isn't enough browser storage");
     await page.getByRole('button', { name: 'Stop trying to save the model' }).click();
     await expect(page.getByRole('alert')).toHaveCount(0);
     expect(await page.evaluate(() => window.__gtState.cache)).toBe(false);
     // The next run works without the cache.
     await embedNotes(page, ['fourth note about receipts', 'fifth note about payouts']);
-    await expect(page.locator('#app')).toHaveAttribute('data-embedded', '2');
+    await expect(page.locator('#app')).toHaveAttribute('data-embedded', '8');
   });
 
   for (const [kind, text] of [
@@ -63,7 +63,7 @@ test.describe('failure handling', () => {
       await expect(alert).toContainText(text, { timeout: 60_000 });
       await alert.getByRole('button', { name: 'Retry' }).click();
       await expect(page.getByRole('alert')).toHaveCount(0);
-      await expect(page.getByRole('status')).toContainText('3 notes embedded', { timeout: 120_000 });
+      await expect(page.getByRole('status')).toContainText('8 notes embedded', { timeout: 120_000 });
       await expect(page.locator('#app')).toHaveAttribute('data-backend', 'wasm');
     });
   }

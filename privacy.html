@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content="What Grounded Themes stores in your browser and what it downloads." />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>Privacy · Grounded Themes</title>
+  </head>
+  <body>
+    <main id="privacy" class="prose">
+      <p><a href="/">← Grounded Themes</a></p>
+      <h1>Privacy</h1>
+      <p class="lede">Your notes stay on your device. Grounded Themes runs its language models in your browser, so nothing you paste or import is sent anywhere.</p>
+
+      <h2>What this site stores in your browser</h2>
+      <ul>
+        <li><strong>The language models and the WebAssembly runtime files</strong>, in the browser's Cache Storage, so the next visit doesn't download them again (about 320 MB).</li>
+        <li><strong>Nothing else.</strong> Your notes, the themes and any imported file live only in the page's memory and are gone when you close or reload it. No cookies, no local storage, no IndexedDB.</li>
+      </ul>
+
+      <h2>What it downloads, and from where</h2>
+      <ul>
+        <li><strong>The app itself</strong> (pages, scripts, styles and the WebAssembly runtime) from this site.</li>
+        <li><strong>Two models</strong> from Hugging Face (<code>huggingface.co</code> and its download servers on <code>hf.co</code> and <code>huggingface.co</code> subdomains), each at a fixed version: <span id="model-list">bge-small-en-v1.5 for embeddings and flan-t5-base for theme names</span>. These requests contain no note text.</li>
+      </ul>
+      <p>A browser test checks every request of a first visit against this list and checks that no request carries note text.</p>
+
+      <h2>What it doesn't do</h2>
+      <ul>
+        <li>No analytics, no tracking, no ads. The pages include no analytics script, and Vercel Web Analytics and Speed Insights aren't enabled for this project.</li>
+        <li>No account and no sign-in.</li>
+        <li>Exports (the JSON board and the Markdown summary) are made in your browser and saved straight to your device.</li>
+      </ul>
+
+      <h2>The hosting provider</h2>
+      <p>The site is hosted on Vercel, and the models on Hugging Face. Like any web server, theirs receive standard request information, such as your IP address and browser type, when your browser downloads the app or the models. That information never includes your notes.</p>
+
+      <h2>Remove what's stored</h2>
+      <p>This removes the saved models and anything else this site has stored in your browser. The next run downloads the models again.</p>
+      <p><button type="button" id="clear-data" class="secondary">Clear my data and models</button></p>
+      <p id="clear-status" role="status" aria-live="polite"></p>
+    </main>
+    <script type="module" src="/src/privacy.js"></script>
+  </body>
+</html>

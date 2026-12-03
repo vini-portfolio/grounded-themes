@@ -24,9 +24,56 @@ Design notes: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Runtime decisions: [
 
 ## What works today
 
-Run the 50-note demo sample in one click, or paste notes (one per line), and Grounded Themes groups them into themes on your device: it embeds each note, reduces the vectors with principal component analysis, compares spherical k-means with agglomerative clustering and picks the number of themes by silhouette score, then names each theme from its most distinctive keyphrases. Open any note in a theme to see its five closest matches right below it. Everything runs in a Web Worker in your browser.
+Run the 50-note demo sample in one click, or paste or import your own notes, and Grounded Themes groups them into themes on your device: it embeds each note, reduces the vectors with principal component analysis, compares spherical k-means with agglomerative clustering and picks the number of themes by silhouette score, then names each theme from its most distinctive keyphrases. Open any note in a theme to see its five closest matches right below it. Everything runs in a Web Worker in your browser.
 
 Theme names come from a small language model running in your browser. A name is shown only if it passes three checks (not degenerate, on topic, grounded in the notes' words); otherwise the theme is named from its keywords and marked so. See [Theme labels](docs/ARCHITECTURE.md#theme-labels).
+
+## Your notes
+
+- **Paste** one note per line, or **import** a JSON board or a CSV file (formats below). A run needs 8 to 500 notes, and a file can be up to 2 MB.
+- **Export** the results as a JSON board (it imports again) or a Markdown summary. Both are made in your browser and work offline.
+- **Nothing is stored** in the browser except the models and the WebAssembly runtime files, which go in Cache Storage. Notes and results stay in the page's memory. "Clear my data and models", in the footer and on the [privacy page](privacy.html), removes everything the site stored.
+
+### Import formats
+
+**JSON board** (`.json`, UTF-8). The `author` field is optional. A board exported by the app also has `themes`, `models` and `createdAt`; import ignores them.
+
+```json
+{
+  "version": 1,
+  "notes": [
+    { "text": "Customers love the almond croissant", "author": "Ana" },
+    { "text": "The sourdough came out flat again" }
+  ]
+}
+```
+
+**CSV** (`.csv`, UTF-8, [RFC 4180](https://www.rfc-editor.org/rfc/rfc4180)):
+- The header row must have a `text` column. An `author` column is optional, and other columns are ignored.
+- Every row must have as many fields as the header.
+- Fields may be quoted. Quoted fields can contain commas, line breaks and doubled quotes (`""`).
+- A line break inside a note becomes a space, so each note is one line in the text box.
+
+```csv
+text,author
+"Customers love the almond croissant, especially on weekends",Ana
+"She said ""best scone in town""",Bo
+```
+
+Authors travel with the board export. They're never shown in the interface or in the Markdown summary.
+
+### Prototype features (parity table)
+
+How the earlier prototype's features carry over to this rebuild (decided 2026-11-29):
+
+| Prototype feature | Decision | In this app |
+|---|---|---|
+| Canvas with editing (sticky notes you move and edit) | Drop | Themes are shown as cards. |
+| Insights tiles with contributor breakdown | Change | Each theme card shows its note count and keyphrases, with no per-contributor breakdown. |
+| Semantic map | Keep | Planned for the Explore views, with a table of notes by theme as its text alternative. |
+| Import / download | Keep | JSON board and CSV import, and JSON and Markdown export, in a new versioned format. Old prototype boards aren't read. |
+| Screenshot | Drop | The JSON and Markdown exports replace it. |
+| Saving a board in the browser | Export only | "Download board (JSON)" saves a file you can import later. Nothing is kept in the browser. |
 
 ## Accessibility
 
@@ -42,6 +89,7 @@ Not yet done: a manual audit against each WCAG 2.2 A and AA criterion, using [do
 
 - All code, including the ONNX Runtime WebAssembly files, is served by this site.
 - Model files are downloaded once from the Hugging Face Hub (`huggingface.co` and its file CDN) and then cached by your browser.
+- No analytics or tracking: the pages include no analytics script (the privacy test fails on any request for one), and Vercel Web Analytics and Speed Insights aren't enabled for this project. Details are on the [privacy page](privacy.html).
 - Note text is never sent anywhere. A browser test checks every request of a cold run for this.
 
 ## Models and licenses
